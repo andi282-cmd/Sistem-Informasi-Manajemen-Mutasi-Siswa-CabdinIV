@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan | SISTEM INFORMASI MANAJEMEN MUTASI SISWA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #bf1c1c;
+            --primary-dark: #830b0b;
+            --secondary: #430505;
+            --accent: #f72585;
+            --success: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --border-radius: 10px;
+            --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.2rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            font-size: 2.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 50%;
+        }
+
+        .logo-text h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        .logo-text p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Main Content */
+        .dashboard {
+            padding: 30px 0 50px;
+            flex-grow: 1;
+        }
+
+        .welcome-section {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--box-shadow);
+        }
+
+        .welcome-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .welcome-header h2 {
+            color: var(--primary);
+            font-size: 1.8rem;
+        }
+
+        .date-display {
+            color: var(--gray);
+            font-weight: 500;
+        }
+
+        /* Hamburger Menu */
+        .hamburger-menu {
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100%;
+            background: var(--dark);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            z-index: 1002;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 1.5rem;            
+            background: #1a1a1a;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header h3 {
+            font-size: 1.2rem;
+            margin: 0;
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: var(--transition);
+        }
+
+        .close-sidebar:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 15px 0;
+            flex-grow: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 14px 24px;            
+            color: var(--light-gray);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            position: relative;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-menu li.active > a,
+        .sidebar-menu li a:hover {
+            background-color: #FFD700;
+            color: var(--dark);
+            border-left-color: #FFD700;
+            transform: translateX(5px);
+        }
+
+        .sidebar-menu li a i {
+            width: 30px;
+            font-size: 1.1rem;
+            color: #adb5bd;
+            transition: var(--transition);
+            margin-right: 10px;
+        }
+
+        .sidebar-menu li.active > a i,
+        .sidebar-menu li a:hover i {
+            color: var(--dark);
+        }
+
+        /* Sidebar Dropdown */
+        .sidebar-menu li.active > .sidebar-dropdown-toggle {
+            background-color: rgba(255, 215, 0, 0.1);
+            color: #FFD700;
+            border-left-color: #FFD700;
+        }
+
+        .sidebar-dropdown-toggle .dropdown-icon {
+            margin-left: auto;
+            transition: transform 0.3s ease;
+            font-size: 0.8rem;
+        }
+
+        .sidebar-menu li.active > .sidebar-dropdown-toggle .dropdown-icon {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-submenu {
+            list-style: none;
+            padding-left: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .sidebar-submenu li a {
+            padding-left: 74px;
+            font-size: 0.9rem;
+            font-weight: 400;
+        }
+
+        .sidebar-submenu li a:hover {
+            background-color: #FFD700;
+            color: var(--dark);
+        }
+
+        .sidebar-submenu li a:hover i {
+            color: var(--dark);
+        }
+
+        /* Overlay */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Sidebar Footer */
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 20px 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-user-profile .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .sidebar-user-info {
+            flex-grow: 1;
+            line-height: 1.3;
+            overflow: hidden;
+        }
+
+        .sidebar-user-info .user-name {
+            font-weight: 600;
+            color: white;
+            display: block;
+            white-space: nowrap;
+        }
+
+        .sidebar-user-profile .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .logout-btn {
+            font-size: 1.3rem;
+            color: var(--light-gray);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .logout-btn:hover {
+            color: var(--accent);
+        }
+
+        .edit-btn {
+            background: var(--primary);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+            border: none;
+            cursor: pointer;
+        }
+
+        .edit-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(191, 28, 28, 0.2);
+            color: white;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: white;
+            padding: 25px 0;
+            margin-top: 40px;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .footer-logo i {
+            font-size: 1.8rem;
+            color: var(--success);
+        }
+
+        .copyright {
+            color: var(--light-gray);
+            font-size: 0.9rem;
+        }
+
+        .footer-text {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .footer-agency {
+            font-size: 0.85rem;
+            color: var(--light-gray);
+            margin-top: 5px;
+            line-height: 1.4;
+            font-weight: 300;
+        }
+
+        .footer-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 15px;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 12px;
+        }
+
+        .social-icon {
+            width: 38px;
+            height: 38px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .social-icon:hover {
+            background: var(--primary);
+            transform: translateY(-3px);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .header-content, .footer-content {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .footer-right, .footer-logo {
+                align-items: center;
+            }
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th, .table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .table th {
+            font-weight: 600;
+            color: var(--gray);
+            font-size: 0.9rem;
+            background-color: #f8f9fa;
+        }
+
+        .table td {
+            font-size: 0.95rem;
+            color: var(--dark);
+        }
+
+        .btn-action {
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 5px;
+            transition: var(--transition);
+            color: var(--gray);
+        }
+
+        .btn-action:hover { color: var(--primary); }
+
+        .btn-export {
+            background-color: #28a745;
+        }
+        .btn-export:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div>
+                <h3>Menu Utama</h3>
+                <small id="sidebarNpsn" style="color: #adb5bd; font-size: 0.8rem; display: block; margin-top: 2px;">NPSN: -</small>
+            </div>
+            <button class="close-sidebar" id="closeSidebar">&times;</button>
+        </div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="dashboardsekolah.html">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="profilsekolah.html">
+                    <i class="fas fa-school"></i>
+                    <span>Identitas Sekolah</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="sidebar-dropdown-toggle">
+                    <i class="fas fa-cogs"></i>
+                    <span>Pengaturan</span>
+                    <i class="fas fa-chevron-down dropdown-icon"></i>
+                </a>
+                <ul class="sidebar-submenu">
+                    <li><a href="kelolaadminsekolah.html"><i class="fas fa-user-cog"></i> Profil Admin</a></li>
+                    <li><a href="formasi.html"><i class="fas fa-child"></i> Formasi Rombongan Belajar</a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="mutasimasuksekolah.html">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>Kelola Mutasi</span>
+                </a>
+            </li>
+            <li>
+                <a href="pengundurandirisekolah.html">
+                    <i class="fas fa-user-slash"></i>
+                    <span>Putus Sekolah</span>
+                </a>
+            </li>
+            <li class="active">
+                <a href="laporan.html">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Laporan</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="sidebar-user-profile">
+                <div class="user-avatar" id="sidebarUserAvatar">
+                </div>
+                <div class="sidebar-user-info">
+                    <span class="user-name" id="sidebarUserName">Admin Sekolah</span>
+                </div>
+                <a href="index.html" class="logout-btn" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div class="hamburger-menu" id="hamburgerMenu">
+                        <i class="fas fa-bars"></i>
+                    </div>
+                    <div class="logo">
+                        <div class="logo-icon">
+                            <img src="logo.png" alt="Logo" style="height:48px;width:48px;object-fit:contain;display:block;border-radius:50%;" />
+                        </div>
+                        <div class="logo-text">
+                            <h1>SISTEM INFORMASI MANAJEMEN MUTASI SISWA</h1>
+                            <p id="headerSchoolName">Cabang Dinas Wilayah IV - Bangka Barat - Provinsi Kepulauan Bangka Belitung</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dashboard">
+        <div class="container">
+            <section class="welcome-section">
+                <div class="welcome-header">
+                    <h2>Halaman Laporan</h2>
+                    <div class="date-display">
+                        <i class="far fa-calendar-alt"></i>
+                        <span id="current-date"></span>
+                    </div>
+                </div>
+                <p>Selamat datang, <span id="welcomeAdminName">Admin Sekolah</span>. Di sini Anda dapat melihat dan mencetak laporan data mutasi siswa.</p>
+            </section>
+
+            <section class="report-options-section" style="background: white; border-radius: var(--border-radius); padding: 30px; margin-bottom: 30px; box-shadow: var(--box-shadow);">
+                <div class="section-header" style="border-bottom: 1px solid var(--light-gray); padding-bottom: 15px; margin-bottom: 20px;">
+                    <h3 style="font-size: 1.4rem; color: var(--primary); font-weight: 600;"><i class="fas fa-file-alt" style="color: var(--accent); margin-right: 10px;"></i>Input Laporan</h3>
+                </div>
+                <div class="filter-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; align-items: end;">
+                    <div class="form-group">
+                        <label for="report-type" style="font-weight: 500; margin-bottom: 5px;">Nama Laporan</label>
+                        <select id="report-type" class="form-control" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;">
+                            <option value="" selected disabled>Pilih Laporan</option>
+                            <option value="laporan-mutasi">Laporan Mutasi</option>
+                            <option value="laporan-putus-sekolah">Laporan Putus Sekolah</option>
+                            <option value="semua-laporan">Semua Laporan</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="id-laporan" style="font-weight: 500; margin-bottom: 5px;">Id Laporan</label>
+                        <input type="text" id="id-laporan" class="form-control" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;" placeholder="ID Laporan">
+                    </div>
+                    <div class="form-group">
+                        <label for="tanggal-laporan" style="font-weight: 500; margin-bottom: 5px;">Tanggal Laporan</label>
+                        <input type="date" id="tanggal-laporan" class="form-control" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;">
+                    </div>
+                    <div class="form-group">
+                        <label for="administrator" style="font-weight: 500; margin-bottom: 5px;">Administrator</label>
+                        <input type="text" id="administrator" class="form-control" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; background-color: #e9ecef; cursor: not-allowed;" placeholder="Nama Admin" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="file-laporan" style="font-weight: 500; margin-bottom: 5px;">Upload File Laporan</label>
+                        <input type="file" id="file-laporan" class="form-control" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;">
+                    </div>
+                    <div class="form-group" style="display: flex; gap: 10px;">
+                        <button id="btnExport" class="edit-btn btn-export" style="flex: 1; justify-content: center;"><i class="fas fa-file-export"></i> Export</button>
+                        <button id="btnSimpan" class="edit-btn" style="flex: 1; justify-content: center;"><i class="fas fa-save"></i> Simpan</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="report-view-section" style="background: white; border-radius: var(--border-radius); padding: 30px; margin-bottom: 30px; box-shadow: var(--box-shadow);">
+                 <div class="section-header" style="border-bottom: 1px solid var(--light-gray); padding-bottom: 15px; margin-bottom: 20px;">
+                    <h3 style="font-size: 1.4rem; color: var(--primary); font-weight: 600;"><i class="fas fa-list" style="color: var(--accent); margin-right: 10px;"></i>Daftar Laporan</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Id Laporan</th>
+                                <th>Nama Laporan</th>
+                                <th>Tanggal Cetak</th>
+                                <th>Admin</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 20px; color: var(--gray);">Belum ada data laporan.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <i class="fas fa-graduation-cap"></i>
+                    <div class="footer-text">
+                        <h3>Sistem Informasi Manajemen Mutasi Siswa</h3>
+                        <p class="footer-agency">Cabang Dinas Wilayah IV Bangka Barat<br>Provinsi Kepulauan Bangka Belitung</p>
+                    </div>
+                </div>
+                <div class="footer-right">
+                    <div class="social-links">
+                        <a href="#" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-icon" title="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-icon" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                    <div class="copyright">
+                        <p>&copy;Kenji Studio Develover.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const supabaseUrl = 'https://kbycumhmrnfrsillkqbz.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtieWN1bWhtcm5mcnNpbGxrcWJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1ODQxNjIsImV4cCI6MjA4NTE2MDE2Mn0.-gbbN9cpdfsTTUyQ2Q2znF9KXj-KjOzCqlnSEc-wEYE';
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        async function loadSchoolInfo() {
+            const npsn = sessionStorage.getItem('schoolNPSN');
+            if (npsn) {
+                document.getElementById('sidebarNpsn').textContent = 'NPSN: ' + npsn;
+
+                try {
+                    const { data, error } = await _supabase
+                        .from('adminsekolah')
+                        .select('nama_sekolah')
+                        .eq('username', npsn)
+                        .maybeSingle();
+
+                    if (data && data.nama_sekolah) {
+                        document.getElementById('headerSchoolName').textContent = data.nama_sekolah;
+                    }
+                } catch (err) {
+                    console.error('Gagal memuat nama sekolah:', err);
+                }
+            } else {
+                document.getElementById('sidebarNpsn').textContent = 'NPSN: -';
+            }
+        }
+
+        function setCurrentDate() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            document.getElementById('current-date').textContent = 
+                now.toLocaleDateString('id-ID', options);
+        }
+
+        function initSidebar() {
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+            const sidebar = document.getElementById('sidebar');
+            const closeSidebarBtn = document.getElementById('closeSidebar');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const dropdownToggles = document.querySelectorAll('.sidebar-dropdown-toggle');
+
+            function openSidebar() {
+                sidebar.classList.add('active');
+                sidebarOverlay.classList.add('active');
+            }
+
+            function closeSidebar() {
+                sidebar.classList.remove('active');
+                sidebarOverlay.classList.remove('active');
+            }
+
+            hamburgerMenu.addEventListener('click', openSidebar);
+            closeSidebarBtn.addEventListener('click', closeSidebar);
+            sidebarOverlay.addEventListener('click', closeSidebar);
+
+            dropdownToggles.forEach(toggle => {
+                toggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const parentLi = this.parentElement;
+                    const submenu = this.nextElementSibling;
+                    
+                    parentLi.classList.toggle('active');
+                    
+                    if (submenu.style.maxHeight) {
+                        submenu.style.maxHeight = null;
+                    } else {
+                        submenu.style.maxHeight = submenu.scrollHeight + "px";
+                    }
+                });
+            });
+        }
+
+        function initUserProfile() {
+            const adminNama = sessionStorage.getItem('adminNama') || 'Admin Sekolah';
+            const adminPhoto = sessionStorage.getItem('adminPhoto');
+            const adminInitial = (sessionStorage.getItem('adminInitial') || 'S').charAt(0).toUpperCase();
+
+            const avatarEl = document.getElementById('sidebarUserAvatar');
+            const nameEl = document.getElementById('sidebarUserName');
+
+            nameEl.textContent = adminNama;
+            
+            const welcomeNameEl = document.getElementById('welcomeAdminName');
+            if (welcomeNameEl) welcomeNameEl.textContent = adminNama;
+
+            const adminInput = document.getElementById('administrator');
+            if (adminInput) {
+                adminInput.value = adminNama;
+            }
+
+            if (adminPhoto && adminPhoto !== 'null' && adminPhoto !== '') {
+                avatarEl.innerHTML = `<img src="${adminPhoto}" alt="Foto ${adminNama}">`;
+            } else {
+                avatarEl.innerHTML = `<span>${adminInitial}</span>`;
+            }
+
+            const logoutBtn = document.querySelector('.logout-btn');
+            logoutBtn.addEventListener('click', function() {
+                sessionStorage.clear(); 
+            });
+        }
+
+        function initReportForm() {
+            const reportTypeSelect = document.getElementById('report-type');
+            const idLaporanInput = document.getElementById('id-laporan');
+
+            if (reportTypeSelect && idLaporanInput) {
+                reportTypeSelect.addEventListener('change', function() {
+                    const selectedValue = this.value;
+                    let prefix = '';
+
+                    if (selectedValue === 'laporan-mutasi') {
+                        prefix = 'LM';
+                    } else if (selectedValue === 'laporan-putus-sekolah') {
+                        prefix = 'LPS';
+                    } else if (selectedValue === 'semua-laporan') {
+                        prefix = 'SL';
+                    } else {
+                        idLaporanInput.value = '';
+                        return;
+                    }
+
+                    const now = new Date();
+                    const day = String(now.getDate()).padStart(2, '0');
+                    const month = String(now.getMonth() + 1).padStart(2, '0');
+                    const year = String(now.getFullYear()).slice(-2);
+                    const dateStr = `${day}${month}${year}`;
+
+                    const npsn = sessionStorage.getItem('schoolNPSN') || '00000000';
+
+                    const randomNum = Math.floor(Math.random() * 900) + 100;
+
+                    idLaporanInput.value = `${prefix}-${npsn}-${dateStr}-${randomNum}`;
+                });
+            }
+        }
+
+        async function handleExport(e) {
+            e.preventDefault();
+            const reportType = document.getElementById('report-type').value;
+            const npsn = sessionStorage.getItem('schoolNPSN');
+            const btn = document.getElementById('btnExport');
+
+            if (!npsn) {
+                alert('Sesi berakhir, silakan login kembali.');
+                return;
+            }
+
+            if (!reportType) {
+                alert('Silakan pilih jenis laporan terlebih dahulu.');
+                return;
+            }
+
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            btn.disabled = true;
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                const schoolName = document.getElementById('headerSchoolName').textContent || 'Sekolah';
+
+                const addHeader = (title) => {
+                    doc.setFontSize(14);
+                    doc.text(title, 105, 20, { align: 'center' });
+                    doc.setFontSize(10);
+                    doc.text(schoolName, 105, 28, { align: 'center' });
+                    doc.line(15, 32, 195, 32);
+                };
+
+                const fetchMutasi = async () => {
+                    const { data: pending } = await _supabase.from('mutasi').select('*').like('id_mutasi', `%${npsn}%`);
+                    const { data: approved } = await _supabase.from('mutasidisetujui').select('*').like('id_mutasi', `%${npsn}%`);
+                    const { data: rejected } = await _supabase.from('mutasiditolak').select('*').like('id_mutasi', `%${npsn}%`);
+                    return [
+                        ...(pending || []).map(x => ({...x, status: 'Proses'})),
+                        ...(approved || []).map(x => ({...x, status: 'Disetujui'})),
+                        ...(rejected || []).map(x => ({...x, status: 'Ditolak'}))
+                    ];
+                };
+
+                const fetchPutus = async () => {
+                    const { data } = await _supabase.from('pengundurandiri').select('*').like('id_pengundurandiri', `%${npsn}%`);
+                    return data || [];
+                };
+
+                if (reportType === 'laporan-mutasi' || reportType === 'semua-laporan') {
+                    const dataMutasi = await fetchMutasi();
+                    addHeader("LAPORAN DATA MUTASI SISWA");
+                    
+                    const tableData = dataMutasi.map((item, index) => [
+                        index + 1,
+                        item.nama_siswa || '-',
+                        item.nisn || '-',
+                        item.sekolah_asal || '-',
+                        item.sekolah_tujuan || '-',
+                        item.status
+                    ]);
+
+                    doc.autoTable({
+                        startY: 40,
+                        head: [['No', 'Nama Siswa', 'NISN', 'Asal', 'Tujuan', 'Status']],
+                        body: tableData,
+                        theme: 'grid',
+                        headStyles: { fillColor: [191, 28, 28] },
+                        styles: { fontSize: 8 }
+                    });
+                    
+                    doc.text(`Total Data: ${dataMutasi.length}`, 15, doc.lastAutoTable.finalY + 10);
+                }
+
+                if (reportType === 'laporan-putus-sekolah' || reportType === 'semua-laporan') {
+                    if (reportType === 'semua-laporan') doc.addPage();
+                    
+                    const dataPutus = await fetchPutus();
+                    addHeader("LAPORAN DATA SISWA PUTUS SEKOLAH");
+
+                    const tableData = dataPutus.map((item, index) => [
+                        index + 1,
+                        item.nama_siswa || '-',
+                        item.nisn || '-',
+                        item.kelas || '-',
+                        item.alasan || '-',
+                        item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID') : '-'
+                    ]);
+
+                    doc.autoTable({
+                        startY: 40,
+                        head: [['No', 'Nama Siswa', 'NISN', 'Kelas', 'Alasan', 'Tanggal']],
+                        body: tableData,
+                        theme: 'grid',
+                        headStyles: { fillColor: [191, 28, 28] },
+                        styles: { fontSize: 8 }
+                    });
+                    
+                    doc.text(`Total Data: ${dataPutus.length}`, 15, doc.lastAutoTable.finalY + 10);
+                }
+
+                doc.save(`Laporan_${reportType}_${new Date().toISOString().slice(0,10)}.pdf`);
+
+            } catch (err) {
+                console.error('Export error:', err);
+                alert('Gagal mengexport laporan: ' + err.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function handleSave(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSimpan');
+            const originalText = btn.innerHTML;
+            
+            const idLaporanInput = document.getElementById('id-laporan');
+            const reportTypeSelect = document.getElementById('report-type');
+            const tanggalInput = document.getElementById('tanggal-laporan');
+            const adminInput = document.getElementById('administrator');
+            const fileInput = document.getElementById('file-laporan');
+
+            if (!idLaporanInput.value || !reportTypeSelect.value || !tanggalInput.value || !adminInput.value) {
+                alert('Mohon lengkapi data: Nama Laporan, ID Laporan, Tanggal, dan Administrator.');
+                return;
+            }
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+            btn.disabled = true;
+
+            try {
+                const idLaporan = idLaporanInput.value;
+                const namaLaporan = reportTypeSelect.options[reportTypeSelect.selectedIndex].text;
+                const tanggal = tanggalInput.value;
+                const admin = adminInput.value;
+                const file = fileInput.files[0];
+                
+                let fileUrl = null;
+
+                if (file) {
+                    const fileExt = file.name.split('.').pop();
+                    const safeId = idLaporan.replace(/[^a-zA-Z0-9]/g, '_');
+                    const fileName = `laporan/${safeId}_${Date.now()}.${fileExt}`;
+                    
+                    const { error: uploadError } = await _supabase.storage
+                        .from('aset')
+                        .upload(fileName, file);
+
+                    if (uploadError) throw new Error('Gagal upload file: ' + uploadError.message);
+
+                    const { data: urlData } = _supabase.storage
+                        .from('aset')
+                        .getPublicUrl(fileName);
+                    
+                    fileUrl = urlData.publicUrl;
+                }
+
+                const { error: insertError } = await _supabase
+                    .from('laporan')
+                    .insert([{
+                        id_laporan: idLaporan,
+                        nama_laporan: namaLaporan,
+                        tanggal: tanggal,
+                        admin: admin,
+                        file_laporan: fileUrl
+                    }]);
+
+                if (insertError) throw insertError;
+
+                alert('Data laporan berhasil disimpan!');
+                
+                fileInput.value = '';
+                loadReports(); 
+
+            } catch (err) {
+                console.error('Error saving report:', err);
+                alert('Gagal menyimpan laporan: ' + err.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function loadReports() {
+            const tableBody = document.getElementById('reportTableBody');
+            const npsn = sessionStorage.getItem('schoolNPSN');
+
+            if (!npsn) {
+                tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px; color: red;">Sesi berakhir, silakan login kembali.</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">Memuat data...</td></tr>';
+
+            try {
+                const { data, error } = await _supabase
+                    .from('laporan')
+                    .select('*')
+                    .like('id_laporan', `%${npsn}%`)
+                    .order('tanggal', { ascending: false }); 
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px; color: var(--gray);">Belum ada data laporan.</td></tr>';
+                    return;
+                }
+
+                tableBody.innerHTML = '';
+                data.forEach((item, index) => {
+                    const fileLink = item.file_laporan 
+                        ? `<a href="${item.file_laporan}" target="_blank" class="btn-action" title="Download File"><i class="fas fa-download" style="color: var(--success);"></i></a>` 
+                        : '<span style="color: #ccc;">-</span>';
+                    
+                    const displayDate = item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID') : '-';
+
+                    const row = `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td>${item.id_laporan || '-'}</td>
+                            <td>${item.nama_laporan || '-'}</td>
+                            <td>${displayDate}</td>
+                            <td>${item.admin || '-'}</td>
+                            <td>
+                                ${fileLink}
+                                <button class="btn-action" onclick="deleteReport('${item.id_laporan}')" title="Hapus" style="color: var(--primary);"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    tableBody.innerHTML += row;
+                });
+            } catch (err) {
+                console.error('Error loading reports:', err);
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: red;">Gagal memuat data: ${err.message}</td></tr>`;
+            }
+        }
+
+        window.deleteReport = async function(id) {
+            if(!confirm('Apakah Anda yakin ingin menghapus data laporan ini?')) return;
+            
+            try {
+                const { error } = await _supabase
+                    .from('laporan')
+                    .delete()
+                    .eq('id_laporan', id);
+
+                if (error) throw error;
+
+                alert('Laporan berhasil dihapus.');
+                loadReports();
+            } catch (err) {
+                console.error('Error deleting report:', err);
+                alert('Gagal menghapus laporan: ' + err.message);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            setCurrentDate();
+            initSidebar();
+            initUserProfile(); 
+            loadSchoolInfo();
+            initReportForm();
+            loadReports(); 
+            
+            const btnExport = document.getElementById('btnExport');
+            if(btnExport) btnExport.addEventListener('click', handleExport);
+
+            const btnSimpan = document.getElementById('btnSimpan');
+            if(btnSimpan) btnSimpan.addEventListener('click', handleSave);
+            
+            setInterval(setCurrentDate, 60000);
+        });
+    </script>
+</body>
+</html>

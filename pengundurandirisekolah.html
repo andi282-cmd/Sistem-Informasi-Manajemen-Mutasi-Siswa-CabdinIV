@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Pengunduran Diri Siswa | SISTEM INFORMASI MANAJEMEN MUTASI SISWA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root {
+            --primary: #bf1c1c;
+            --primary-dark: #830b0b;
+            --secondary: #430505;
+            --accent: #f72585;
+            --success: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --border-radius: 10px;
+            --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.2rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 15px; }
+        .logo-icon {
+            font-size: 2.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 50%;
+        }
+        .logo-text h1 { font-size: 1.6rem; font-weight: 700; }
+        .logo-text p { font-size: 0.9rem; opacity: 0.9; }
+
+        /* Sidebar */
+        .hamburger-menu { font-size: 1.5rem; color: white; cursor: pointer; }
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100%;
+            background: var(--dark);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            z-index: 1002;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar.active { transform: translateX(0); }
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 1.5rem;            
+            background: #1a1a1a;
+            color: white;
+            flex-shrink: 0;
+        }
+        .sidebar-header h3 { font-size: 1.2rem; margin: 0; }
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: var(--transition);
+        }
+        .close-sidebar:hover { opacity: 1; transform: rotate(90deg); }
+        .sidebar-menu {
+            list-style: none;
+            padding: 15px 0;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 14px 24px;            
+            color: var(--light-gray);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            position: relative;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .sidebar-menu li a:hover, .sidebar-menu li.active > a {
+            background-color: #FFD700;
+            color: var(--dark);
+            border-left-color: #FFD700;
+            transform: translateX(5px);
+        }
+        .sidebar-menu li a i {
+            width: 30px;
+            font-size: 1.1rem;
+            color: #adb5bd;
+            transition: var(--transition);
+            margin-right: 10px;
+        }
+        .sidebar-menu li a:hover i, .sidebar-menu li.active > a i { color: var(--dark); }
+        .sidebar-menu li.active > .sidebar-dropdown-toggle {
+            background-color: rgba(255, 215, 0, 0.1);
+            color: #FFD700;
+            border-left-color: #FFD700;
+        }
+        .sidebar-dropdown-toggle .dropdown-icon {
+            margin-left: auto;
+            transition: transform 0.3s ease;
+            font-size: 0.8rem;
+        }
+        .sidebar-menu li.active > .sidebar-dropdown-toggle .dropdown-icon {
+            transform: rotate(180deg);
+        }
+        .sidebar-submenu {
+            list-style: none;
+            padding-left: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: rgba(255, 215, 0, 0.1);
+        }
+        .sidebar-submenu li a { padding-left: 74px; font-size: 0.9rem; font-weight: 400; }
+        .sidebar-submenu li a:hover { background-color: #FFD700; color: var(--dark); }
+        .sidebar-submenu li a:hover i { color: var(--dark); }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+        .sidebar-overlay.active { opacity: 1; visibility: visible; }
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 20px 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .sidebar-user-profile { display: flex; align-items: center; gap: 12px; }
+        .sidebar-user-profile .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .sidebar-user-profile .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+        .sidebar-user-info { flex-grow: 1; line-height: 1.3; overflow: hidden; }
+        .sidebar-user-info .user-name { font-weight: 600; color: white; display: block; white-space: nowrap; }
+        .logout-btn { font-size: 1.3rem; color: var(--light-gray); text-decoration: none; transition: var(--transition); }
+        .logout-btn:hover { color: var(--accent); }
+
+        /* Main Content */
+        .dashboard { padding: 30px 0 50px; flex-grow: 1; }
+        .page-header {
+            margin-bottom: 30px;
+            background: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+        .page-header h2 { color: var(--primary); font-size: 1.8rem; margin-bottom: 20px; }
+        
+        .controls-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-dark); transform: translateY(-2px); }
+
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-success:hover { background-color: #218838; transform: translateY(-2px); }
+
+        .search-box {
+            position: relative;
+            max-width: 300px;
+            width: 100%;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 10px 15px 10px 40px;
+            border: 1px solid #ced4da;
+            border-radius: 50px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        .search-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+        }
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray);
+        }
+
+        /* Table */
+        .table-container {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--box-shadow);
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        .table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+        .table th, .table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        .table th {
+            font-weight: 600;
+            color: var(--gray);
+            font-size: 0.9rem;
+            background-color: #f8f9fa;
+        }
+        .table td { font-size: 0.95rem; color: var(--dark); }
+
+        /* Footer */
+        footer { background: var(--dark); color: white; padding: 25px 0; margin-top: 40px; }
+        .footer-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .footer-logo { display: flex; align-items: center; gap: 10px; }
+        .footer-logo i { font-size: 1.8rem; color: var(--success); }
+        .copyright { color: var(--light-gray); font-size: 0.9rem; }
+        .footer-text { display: flex; flex-direction: column; }
+        .footer-agency { font-size: 0.85rem; color: var(--light-gray); margin-top: 5px; line-height: 1.4; font-weight: 300; }
+        .footer-right { display: flex; flex-direction: column; align-items: flex-end; gap: 15px; }
+        .social-links { display: flex; gap: 12px; }
+        .social-icon {
+            width: 38px; height: 38px; background: rgba(255, 255, 255, 0.1); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; color: white; text-decoration: none; transition: var(--transition);
+        }
+        .social-icon:hover { background: var(--primary); transform: translateY(-3px); color: white; }
+
+        /* Styling untuk tombol aksi Touch */
+        .btn-touch {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(191, 28, 28, 0.2);
+        }
+
+        .btn-touch:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 15px rgba(191, 28, 28, 0.3);
+            background: linear-gradient(135deg, var(--primary-dark), var(--secondary));
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); z-index: 2000;
+            display: none; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        
+        .modal-content {
+            background: white; width: 90%; max-width: 800px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 15px 50px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column;
+            max-height: 90vh;
+            transform: translateY(-20px); transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+
+        .modal-header {
+            padding: 15px 25px; border-bottom: 1px solid var(--light-gray);
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--primary); color: white;
+            border-radius: var(--border-radius) var(--border-radius) 0 0;
+        }
+        .modal-close { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; }
+        
+        .modal-body { padding: 25px; overflow-y: auto; }
+        .modal-footer {
+            padding: 15px 25px; border-top: 1px solid var(--light-gray);
+            display: flex; justify-content: flex-end; gap: 10px;
+            background: #f8f9fa; border-radius: 0 0 var(--border-radius) var(--border-radius);
+        }
+
+        /* Form Grid */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        .form-label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 0.9rem; color: var(--dark); }
+        .form-control {
+            width: 100%; padding: 10px 12px; border: 1px solid #ced4da;
+            border-radius: 6px; font-family: inherit; font-size: 0.95rem;
+            transition: border-color 0.3s;
+        }
+        .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(191, 28, 28, 0.1); }
+        
+        .section-title {
+            font-size: 1rem; color: var(--primary); margin-bottom: 15px;
+            border-bottom: 1px solid #eee; padding-bottom: 5px; margin-top: 10px;
+            grid-column: 1 / -1;
+        }
+        
+        .btn-secondary { background-color: var(--gray); color: white; border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer; }
+        .btn-secondary:hover { background-color: #5a6268; }
+
+        @media (max-width: 768px) {
+            .header-content, .footer-content, .controls-container { flex-direction: column; gap: 20px; text-align: center; align-items: center; }
+            .footer-right, .footer-logo { align-items: center; }
+            .search-box { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+   <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div>
+                <h3>Menu Utama</h3>
+                <small id="sidebarNpsn" style="color: #adb5bd; font-size: 0.8rem; display: block; margin-top: 2px;">NPSN: -</small>
+            </div>
+            <button class="close-sidebar" id="closeSidebar">&times;</button>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="active">
+                <a href="dashboardsekolah.html">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="profilsekolah.html">
+                    <i class="fas fa-school"></i>
+                    <span>Identitas Sekolah</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="sidebar-dropdown-toggle">
+                    <i class="fas fa-cogs"></i>
+                    <span>Pengaturan</span>
+                    <i class="fas fa-chevron-down dropdown-icon"></i>
+                </a>
+                <ul class="sidebar-submenu">
+                    <li><a href="kelolaadminsekolah.html"><i class="fas fa-user-cog"></i> Profil Admin</a></li>
+                    <li><a href="formasi.html"><i class="fas fa-child"></i> Formasi Rombongan Belajar</a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="mutasimasuksekolah.html">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>Kelola Mutasi</span>
+                </a>
+            </li>
+            <li>
+                <a href="pengundurandirisekolah.html">
+                    <i class="fas fa-user-slash"></i>
+                    <span>Putus Sekolah</span>
+                </a>
+            </li>
+            <li>
+                <a href="laporan.html">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Laporan</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="sidebar-user-profile">
+                <div class="user-avatar" id="sidebarUserAvatar">
+                </div>
+                <div class="sidebar-user-info">
+                    <span class="user-name" id="sidebarUserName">Admin Sekolah</span>
+                </div>
+                <a href="index.html" class="logout-btn" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div class="hamburger-menu" id="hamburgerMenu"><i class="fas fa-bars"></i></div>
+                    <div class="logo">
+                        <div class="logo-icon"><img src="logo.png" alt="Logo" style="height:48px;width:48px;object-fit:contain;display:block;border-radius:50%;" /></div>
+                        <div class="logo-text">
+                            <h1>SISTEM INFORMASI MANAJEMEN MUTASI SISWA</h1>
+                            <p id="headerSchoolName">Cabang Dinas Wilayah IV - Bangka Barat - Provinsi Kepulauan Bangka Belitung</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dashboard">
+        <div class="container">
+            <div class="page-header">
+                <h2>Data Pengunduran Diri Siswa</h2>
+                <div class="controls-container">
+                    <button class="btn btn-primary" id="addBtn">
+                        <i class="fas fa-plus"></i> Tambah Pengunduran Diri Siswa
+                    </button>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="Cari Data Pengunduran Diri...">
+                    </div>
+                    <button class="btn btn-success" id="exportBtn">
+                        <i class="fas fa-file-pdf"></i> Eksport Pdf
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="table" id="pengunduranTable">
+                    <thead>
+                        <tr>
+                            <th>ID Pengunduran Diri</th>
+                            <th>Tempat</th>
+                            <th>Tanggal</th>
+                            <th>Nama Orang Tua</th>
+                            <th>Status</th>
+                            <th>Pekerjaan</th>
+                            <th>Alamat Lengkap</th>
+                            <th>Tlp</th>
+                            <th>Nama Siswa</th>
+                            <th>NIS/NISN</th>
+                            <th>Tempat Lahir</th>
+                            <th>Tanggal Lahir</th>
+                            <th>Kelas</th>
+                            <th>Jenis Kelamin</th>
+                            <th>Alamat</th>
+                            <th>Nama Ibu</th>
+                            <th>Alasan Pengunduran Diri</th>
+                            <th>Dokumen</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="19" style="text-align:center;">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Tambah Pengunduran Diri -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="font-size: 1.2rem; margin:0;">Tambah Pengunduran Diri Siswa</h3>
+                <button class="modal-close" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">ID Pengunduran Diri</label>
+                        <input type="text" class="form-control" id="id_pengunduran" readonly placeholder="Otomatis">
+                    </div>
+                    
+                    <h4 class="section-title">Data Surat</h4>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Tempat</label>
+                            <input type="text" class="form-control" id="tempat_surat">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Tanggal</label>
+                            <input type="date" class="form-control" id="tanggal_surat">
+                        </div>
+                    </div>
+
+                    <h4 class="section-title">Data Orang Tua/Wali</h4>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Nama Orang Tua</label>
+                            <input type="text" class="form-control" id="nama_ortu">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Status Hubungan</label>
+                            <input type="text" class="form-control" id="status_ortu" placeholder="Contoh: Ayah Kandung">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Pekerjaan</label>
+                            <input type="text" class="form-control" id="pekerjaan_ortu">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">No. Telepon/HP</label>
+                            <input type="text" class="form-control" id="tlp_ortu">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label">Alamat Lengkap Orang Tua</label>
+                            <textarea class="form-control" id="alamat_ortu" rows="2"></textarea>
+                        </div>
+                    </div>
+
+                    <h4 class="section-title">Data Siswa</h4>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Nama Siswa</label>
+                            <input type="text" class="form-control" id="nama_siswa">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">NIS/NISN</label>
+                            <input type="text" class="form-control" id="nisn">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Tempat Lahir</label>
+                            <input type="text" class="form-control" id="tempat_lahir">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Tanggal Lahir</label>
+                            <input type="date" class="form-control" id="tanggal_lahir">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Kelas</label>
+                            <input type="text" class="form-control" id="kelas">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Jenis Kelamin</label>
+                            <select class="form-control" id="jenis_kelamin">
+                                <option value="">Pilih</option>
+                                <option value="L">Laki-laki</option>
+                                <option value="P">Perempuan</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Nama Ibu</label>
+                            <input type="text" class="form-control" id="nama_ibu">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label">Alamat Siswa</label>
+                            <textarea class="form-control" id="alamat_siswa" rows="2"></textarea>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label">Alasan Pengunduran Diri</label>
+                            <textarea class="form-control" id="alasan" rows="3"></textarea>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label">Upload File Pendukung (PDF)</label>
+                            <input type="file" class="form-control" id="file_upload" accept=".pdf">
+                            <small style="color: #6c757d;">Upload dokumen pendukung jika ada.</small>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger" id="deleteBtn" style="display: none; background-color: #dc3545; color: white; margin-right: auto; border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer;">Delete</button>
+                <button class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                <button class="btn btn-primary" id="confirmBtn">Konfirmasi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <i class="fas fa-graduation-cap"></i>
+                    <div class="footer-text">
+                        <h3>Sistem Informasi Manajemen Mutasi Siswa</h3>
+                        <p class="footer-agency">Cabang Dinas Wilayah IV Bangka Barat<br>Provinsi Kepulauan Bangka Belitung</p>
+                    </div>
+                </div>
+                <div class="footer-right">
+                    <div class="social-links">
+                        <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                    <div class="copyright"><p>&copy;Kenji Studio Develover.</p></div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Supabase Config
+        const supabaseUrl = 'https://kbycumhmrnfrsillkqbz.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtieWN1bWhtcm5mcnNpbGxrcWJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1ODQxNjIsImV4cCI6MjA4NTE2MDE2Mn0.-gbbN9cpdfsTTUyQ2Q2znF9KXj-KjOzCqlnSEc-wEYE';
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // Inisialisasi variabel global
+        let currentPengunduranId = null;
+        let allPengunduranData = [];
+        let isEditMode = false;
+        let currentEditId = null;
+        let currentFileUrl = null;
+
+        // Sidebar Logic
+        function initSidebar() {
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+            const sidebar = document.getElementById('sidebar');
+            const closeSidebarBtn = document.getElementById('closeSidebar');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const dropdownToggles = document.querySelectorAll('.sidebar-dropdown-toggle');
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('active');
+                sidebarOverlay.classList.toggle('active');
+            }
+
+            hamburgerMenu.addEventListener('click', toggleSidebar);
+            closeSidebarBtn.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            dropdownToggles.forEach(toggle => {
+                toggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const parentLi = this.parentElement;
+                    const submenu = this.nextElementSibling;
+                    parentLi.classList.toggle('active');
+                    if (submenu.style.maxHeight) {
+                        submenu.style.maxHeight = null;
+                    } else {
+                        submenu.style.maxHeight = submenu.scrollHeight + "px";
+                    }
+                });
+            });
+        }
+
+        function initUserProfile() {
+            const adminNama = sessionStorage.getItem('adminNama') || 'Admin Sekolah';
+            const adminPhoto = sessionStorage.getItem('adminPhoto');
+            const adminInitial = (sessionStorage.getItem('adminInitial') || 'S').charAt(0).toUpperCase();
+
+            const avatarEl = document.getElementById('sidebarUserAvatar');
+            const nameEl = document.getElementById('sidebarUserName');
+
+            nameEl.textContent = adminNama;
+
+            if (adminPhoto && adminPhoto !== 'null' && adminPhoto !== '') {
+                avatarEl.innerHTML = `<img src="${adminPhoto}" alt="Foto ${adminNama}">`;
+            } else {
+                avatarEl.innerHTML = `<span>${adminInitial}</span>`;
+            }
+
+            const logoutBtn = document.querySelector('.logout-btn');
+            logoutBtn.addEventListener('click', function() {
+                sessionStorage.clear(); 
+            });
+        }
+
+        async function loadSchoolInfo() {
+            const npsn = sessionStorage.getItem('schoolNPSN');
+            if (npsn) {
+                document.getElementById('sidebarNpsn').textContent = 'NPSN: ' + npsn;
+
+                try {
+                    const { data, error } = await _supabase
+                        .from('adminsekolah')
+                        .select('nama_sekolah')
+                        .eq('username', npsn)
+                        .maybeSingle();
+
+                    if (data && data.nama_sekolah) {
+                        document.getElementById('headerSchoolName').textContent = data.nama_sekolah;
+                    }
+                } catch (err) {
+                    console.error('Gagal memuat nama sekolah:', err);
+                }
+            } else {
+                document.getElementById('sidebarNpsn').textContent = 'NPSN: -';
+            }
+        }
+
+        // Load data pengunduran diri dari database
+        async function loadPengunduranDiri() {
+            const tableBody = document.getElementById('tableBody');
+            const npsn = sessionStorage.getItem('schoolNPSN');
+
+            if (!npsn) {
+                tableBody.innerHTML = '<tr><td colspan="19" style="text-align:center;color:red;">NPSN Sekolah tidak ditemukan. Silakan login kembali.</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = '<tr><td colspan="19" style="text-align:center;">Memuat data...</td></tr>';
+
+            try {
+                const { data, error } = await _supabase
+                    .from('pengundurandiri')
+                    .select('*')
+                    .like('id_pengundurandiri', `%${npsn}%`)
+                    .order('id_pengundurandiri', { ascending: false });
+
+                if (error) throw error;
+
+                allPengunduranData = data || [];
+                renderTable(allPengunduranData);
+            } catch (error) {
+                console.error('Error loading data:', error);
+                tableBody.innerHTML = '<tr><td colspan="19" style="text-align:center;color:red;">Gagal memuat data</td></tr>';
+            }
+        }
+
+        // Render table dengan data
+        function renderTable(data) {
+            const tableBody = document.getElementById('tableBody');
+            
+            if (!data || data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="19" style="text-align:center;">Belum ada data pengunduran diri.</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = data.map(item => `
+                <tr>
+                    <td>${item.id_pengundurandiri || '-'}</td>
+                    <td>${item.tempat || '-'}</td>
+                    <td>${item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID') : '-'}</td>
+                    <td>${item.nama_ayah || '-'}</td>
+                    <td>${item.status_hubungan || '-'}</td>
+                    <td>${item.pekerjaan || '-'}</td>
+                    <td>${item.alamat_ayah || '-'}</td>
+                    <td>${item.tlp_ayah || '-'}</td>
+                    <td>${item.nama_siswa || '-'}</td>
+                    <td>${item.nisn || '-'}</td>
+                    <td>${item.tempat_lahir || '-'}</td>
+                    <td>${item.tanggal_lahir ? new Date(item.tanggal_lahir).toLocaleDateString('id-ID') : '-'}</td>
+                    <td>${item.kelas || '-'}</td>
+                    <td>${item.jenis_kelamin === 'L' ? 'Laki-laki' : item.jenis_kelamin === 'P' ? 'Perempuan' : '-'}</td>
+                    <td>${item.alamat_siswa || '-'}</td>
+                    <td>${item.nama_ibu || '-'}</td>
+                    <td>${item.alasan || '-'}</td>
+                    <td>
+                        ${item.file_upload ? `<a href="${item.file_upload}" target="_blank" class="btn btn-primary btn-sm" style="padding: 5px 10px; font-size: 0.8rem; text-decoration: none; color: white;"><i class="fas fa-file-download"></i> File</a>` : '-'}
+                    </td>
+                    <td>
+                        <button class="btn-touch" title="Lihat Detail" onclick="openDetail('${item.id_pengundurandiri}')">
+                            <i class="fas fa-hand-pointer"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Modal Logic
+        function initModal() {
+            const modal = document.getElementById('addModal');
+            const addBtn = document.getElementById('addBtn');
+            const closeBtn = document.getElementById('closeModal');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const confirmBtn = document.getElementById('confirmBtn');
+            const deleteBtn = document.getElementById('deleteBtn');
+
+            function openModal() {
+                modal.classList.add('active');
+                
+                // Reset State for Add
+                isEditMode = false;
+                currentEditId = null;
+                currentFileUrl = null;
+                document.querySelector('.modal-header h3').textContent = 'Tambah Pengunduran Diri Siswa';
+                confirmBtn.textContent = 'Konfirmasi';
+                deleteBtn.style.display = 'none';
+                document.getElementById('addForm').reset();
+
+                // Generate ID otomatis
+                const npsn = sessionStorage.getItem('schoolNPSN') || '00000000';
+                const randomId = Math.floor(100 + Math.random() * 900);
+                document.getElementById('id_pengunduran').value = `ID-${npsn}-${randomId}`;
+                
+                // Set tanggal surat ke hari ini
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('tanggal_surat').value = today;
+            }
+
+            function closeModal() {
+                modal.classList.remove('active');
+            }
+
+            addBtn.addEventListener('click', openModal);
+            closeBtn.addEventListener('click', closeModal);
+            cancelBtn.addEventListener('click', closeModal);
+            
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+
+            confirmBtn.addEventListener('click', async () => {
+                await savePengunduranDiri();
+            });
+
+            deleteBtn.addEventListener('click', async () => {
+                await deletePengunduranDiri();
+            });
+        }
+
+        // Fungsi membuka detail untuk edit
+        window.openDetail = function(id) {
+            const data = allPengunduranData.find(item => item.id_pengundurandiri === id);
+            if (!data) return;
+
+            const modal = document.getElementById('addModal');
+            const confirmBtn = document.getElementById('confirmBtn');
+            const deleteBtn = document.getElementById('deleteBtn');
+
+            // Set State
+            isEditMode = true;
+            currentEditId = id;
+            currentFileUrl = data.file_upload;
+
+            // Populate Form
+            document.getElementById('id_pengunduran').value = data.id_pengundurandiri;
+            document.getElementById('tempat_surat').value = data.tempat || '';
+            document.getElementById('tanggal_surat').value = data.tanggal || '';
+            
+            document.getElementById('nama_ortu').value = data.nama_ayah || '';
+            document.getElementById('status_ortu').value = data.status_hubungan || '';
+            document.getElementById('pekerjaan_ortu').value = data.pekerjaan || '';
+            document.getElementById('tlp_ortu').value = data.tlp_ayah || '';
+            document.getElementById('alamat_ortu').value = data.alamat_ayah || '';
+            
+            document.getElementById('nama_siswa').value = data.nama_siswa || '';
+            document.getElementById('nisn').value = data.nisn || '';
+            document.getElementById('tempat_lahir').value = data.tempat_lahir || '';
+            document.getElementById('tanggal_lahir').value = data.tanggal_lahir || '';
+            document.getElementById('kelas').value = data.kelas || '';
+            document.getElementById('jenis_kelamin').value = data.jenis_kelamin || '';
+            document.getElementById('nama_ibu').value = data.nama_ibu || '';
+            document.getElementById('alamat_siswa').value = data.alamat_siswa || '';
+            document.getElementById('alasan').value = data.alasan || '';
+            
+            // UI Changes
+            document.querySelector('.modal-header h3').textContent = 'Detail / Edit Pengunduran Diri';
+            confirmBtn.textContent = 'Update';
+            deleteBtn.style.display = 'block';
+
+            modal.classList.add('active');
+        }
+
+        // Fungsi untuk menyimpan data ke database
+        async function savePengunduranDiri() {
+            const idPengunduran = document.getElementById('id_pengunduran').value;
+            const fileInput = document.getElementById('file_upload');
+            let fileUrl = null;
+
+            // Validasi form basic
+            const namaSiswa = document.getElementById('nama_siswa').value;
+            const nisn = document.getElementById('nisn').value;
+            const namaOrtu = document.getElementById('nama_ortu').value;
+
+            if (!namaSiswa || !nisn || !namaOrtu) {
+                alert('Mohon isi data yang diperlukan (Nama Siswa, NIS/NISN, dan Nama Orang Tua)');
+                return;
+            }
+
+            const btn = document.getElementById('confirmBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+            btn.disabled = true;
+
+            try {
+                // Upload File Logic
+                if (fileInput.files && fileInput.files[0]) {
+                    const file = fileInput.files[0];
+                    const fileExt = file.name.split('.').pop();
+                    const fileName = `pengunduran-diri/${idPengunduran}_${Date.now()}.${fileExt}`;
+
+                    const { error: uploadError } = await _supabase.storage
+                        .from('aset')
+                        .upload(fileName, file);
+
+                    if (uploadError) throw uploadError;
+
+                    const { data: urlData } = _supabase.storage
+                        .from('aset')
+                        .getPublicUrl(fileName);
+                    
+                    fileUrl = urlData.publicUrl;
+                } else if (isEditMode) {
+                    fileUrl = currentFileUrl; // Keep existing file if not changed
+                }
+
+            const formData = {
+                id_pengundurandiri: idPengunduran,
+                tempat: document.getElementById('tempat_surat').value,
+                tanggal: document.getElementById('tanggal_surat').value,
+                nama_ayah: document.getElementById('nama_ortu').value,
+                status_hubungan: document.getElementById('status_ortu').value,
+                pekerjaan: document.getElementById('pekerjaan_ortu').value,
+                tlp_ayah: document.getElementById('tlp_ortu').value || null,
+                alamat_ayah: document.getElementById('alamat_ortu').value,
+                nama_siswa: document.getElementById('nama_siswa').value,
+                nisn: document.getElementById('nisn').value,
+                tempat_lahir: document.getElementById('tempat_lahir').value,
+                tanggal_lahir: document.getElementById('tanggal_lahir').value,
+                kelas: document.getElementById('kelas').value,
+                jenis_kelamin: document.getElementById('jenis_kelamin').value,
+                nama_ibu: document.getElementById('nama_ibu').value,
+                alamat_siswa: document.getElementById('alamat_siswa').value,
+                alasan: document.getElementById('alasan').value,
+                file_upload: fileUrl
+            };
+
+                let error;
+                if (isEditMode) {
+                    const { error: updateError } = await _supabase
+                        .from('pengundurandiri')
+                        .update(formData)
+                        .eq('id_pengundurandiri', currentEditId);
+                    error = updateError;
+                } else {
+                    const { error: insertError } = await _supabase
+                        .from('pengundurandiri')
+                        .insert([formData]);
+                    error = insertError;
+                }
+
+                if (error) throw error;
+
+                alert(`Data pengunduran diri berhasil ${isEditMode ? 'diupdate' : 'disimpan'}!`);
+                
+                // Tutup modal
+                document.getElementById('addModal').classList.remove('active');
+                
+                // Reset form
+                document.getElementById('addForm').reset();
+                document.getElementById('file_upload').value = '';
+                
+                // Reload data
+                loadPengunduranDiri();
+                
+            } catch (error) {
+                console.error('Error saving data:', error);
+                alert('Gagal menyimpan data: ' + error.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // Fungsi Hapus Data
+        async function deletePengunduranDiri() {
+            if (!currentEditId) return;
+
+            if (!confirm('Apakah Anda yakin ingin menghapus data ini? Data yang dihapus tidak dapat dikembalikan.')) {
+                return;
+            }
+
+            try {
+                const { error } = await _supabase
+                    .from('pengundurandiri')
+                    .delete()
+                    .eq('id_pengundurandiri', currentEditId);
+
+                if (error) throw error;
+
+                alert('Data berhasil dihapus.');
+                document.getElementById('addModal').classList.remove('active');
+                loadPengunduranDiri();
+            } catch (err) {
+                console.error('Error deleting:', err);
+                alert('Gagal menghapus data: ' + err.message);
+            }
+        }
+
+        // Fungsi untuk membuat PDF sesuai template
+        async function generatePDF(data) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            
+            // Font size untuk konten
+            const fontSize = 11;
+            const smallFontSize = 10;
+            
+            // Margin
+            const marginLeft = 20;
+            let currentY = 20;
+            
+            // Fungsi untuk menambahkan teks dengan posisi Y yang dinamis
+            const addText = (text, x, y, options = {}) => {
+                doc.setFontSize(options.fontSize || fontSize);
+                doc.text(text, x, y);
+                return y + (options.lineHeight || 6);
+            };
+
+            // Fungsi untuk menambahkan garis bawah
+            const addUnderline = (text, x, y, width) => {
+                doc.text(text, x, y);
+                doc.line(x, y + 1, x + width, y + 1);
+            };
+
+            // Header Surat
+            currentY = addText('Kepada Yth.', marginLeft, currentY);
+            currentY = addText('Kepala SMA ......', marginLeft, currentY);
+            currentY = addText('di-', marginLeft, currentY);
+            currentY = addText('Tempat', marginLeft, currentY);
+            
+            currentY += 10;
+            
+            // Pembuka Surat
+            currentY = addText('Kami yang bertandatangan dibawah ini:', marginLeft, currentY);
+            
+            currentY += 8;
+            
+            // Data Orang Tua
+            currentY = addText(`Nama Orangtua/Wali          : ${data.nama_ayah || '.................................'}`, marginLeft, currentY);
+            currentY = addText(`Status (Orangtua/Wali)    : ${data.status_hubungan || '.................................'}`, marginLeft, currentY);
+            currentY = addText(`Pekerjaan                      : ${data.pekerjaan || '.................................'}`, marginLeft, currentY);
+            currentY = addText(`Alamat Lengkap             : ${data.alamat_ayah || '.................................'}`, marginLeft, currentY);
+            currentY = addText(`No. Handphone              : ${data.tlp_ayah || '.................................'}`, marginLeft, currentY);
+            
+            currentY += 10;
+            
+            // Isi Surat
+            currentY = addText(`Dengan ini melaporkan formasi dan persetujuan mutasi siswa serta mengajukan`, marginLeft, currentY);
+            currentY = addText(`permohonan mutasi/pengunduran diri anak kami atas nama:`, marginLeft, currentY);
+            
+            currentY += 8;
+            
+            // Data Siswa
+            currentY = addText(`Nama Lengkap Peserta Didik   : ${data.nama_siswa || '.................................'}`, marginLeft, currentY);
+            currentY = addText(`NIS/NISN                             : ${data.nisn || '.................................'}`, marginLeft, currentY);
+            
+            // Format tanggal lahir
+            let ttlText = '.................................';
+            if (data.tempat_lahir && data.tanggal_lahir) {
+                const tanggalLahir = new Date(data.tanggal_lahir);
+                const formattedDate = tanggalLahir.toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+                ttlText = `${data.tempat_lahir}, ${formattedDate}`;
+            }
+            currentY = addText(`Tempat Tanggal Lahir           : ${ttlText}`, marginLeft, currentY);
+            
+            currentY = addText(`Sekolah Asal                         : .....................................`, marginLeft, currentY);
+            currentY = addText(`Kelas/Program/Peminatan    : ${data.kelas || '.................................'}`, marginLeft, currentY);
+            
+            // Jenis Kelamin dengan checkbox
+            const jkX = marginLeft;
+            const jkY = currentY;
+            doc.setFontSize(smallFontSize);
+            doc.text('Jenis Kelamin (√) :', jkX, jkY);
+            doc.text('Laki-Laki', jkX + 55, jkY);
+            doc.text('Perempuan', jkX + 85, jkY);
+            
+            // Tambahkan checkbox
+            const checkboxSize = 2;
+            const lakiX = jkX + 50;
+            const perempuanX = jkX + 80;
+            
+            if (data.jenis_kelamin === 'L') {
+                doc.rect(lakiX, jkY - 3, checkboxSize, checkboxSize, 'F'); // Filled for selected
+            } else {
+                doc.rect(lakiX, jkY - 3, checkboxSize, checkboxSize); // Empty
+            }
+            
+            if (data.jenis_kelamin === 'P') {
+                doc.rect(perempuanX, jkY - 3, checkboxSize, checkboxSize, 'F'); // Filled for selected
+            } else {
+                doc.rect(perempuanX, jkY - 3, checkboxSize, checkboxSize); // Empty
+            }
+            
+            currentY += 6;
+            doc.setFontSize(fontSize);
+            
+            currentY = addText(`Alamat                                 : ${data.alamat_siswa || '.................................'}`, marginLeft, currentY);
+            
+            // Nama Orang Tua
+            const namaAyah = data.nama_ayah && data.status_hubungan && data.status_hubungan.toLowerCase().includes('ayah') ? data.nama_ayah : '';
+            currentY = addText(`Nama Orangtua/Wali              : Ayah: ${namaAyah || '............................'} Ibu: ${data.nama_ibu || '............................'}`, marginLeft, currentY);
+            
+            currentY = addText(`Pekerjaan Orangtua/Wali      : Ayah: ${data.pekerjaan || '............................'} Ibu: ............................`, marginLeft, currentY);
+            currentY = addText(`Alamat Orangtua/Wali          : ${data.alamat_ayah || '.................................'}`, marginLeft, currentY);
+            
+            currentY += 10;
+            
+            // Alasan Pengunduran
+            currentY = addText(`Permohonan mutasi ini kami ajukan bukan karena disebabkan bermasalah di sekolah`, marginLeft, currentY);
+            currentY = addText(`dan tidak juga dikarenakan tersangkut masalah hukum. Namun dikarenakan:`, marginLeft, currentY);
+            
+            currentY += 6;
+            
+            // Alasan (dalam kotak)
+            const alasanText = data.alasan || '................................................................';
+            const alasanLines = doc.splitTextToSize(alasanText, 160);
+            const alasanStartY = currentY;
+            
+            doc.setFillColor(240, 240, 240);
+            doc.rect(marginLeft, currentY - 4, 170, (alasanLines.length * 6) + 8, 'F');
+            doc.setTextColor(0, 0, 0);
+            
+            doc.text(alasanLines, marginLeft + 3, currentY);
+            currentY += (alasanLines.length * 6) + 12;
+            
+            // Pernyataan
+            currentY = addText(`Saya tidak akan menuntut pihak sekolah apabila dikemudian hari peserta tersebut di atas`, marginLeft, currentY);
+            currentY = addText(`bermasalah dan tidak bisa mendaftar/mengikuti SPMB atau keperluan lain yang terjadi`, marginLeft, currentY);
+            currentY = addText(`diakibatkan adanya perbedaan data dan pembelajaran.`, marginLeft, currentY);
+            
+            currentY += 10;
+            
+            currentY = addText(`Demikian surat permohonan mutasi/pengunduran diri ini kami sampaikan dengan`, marginLeft, currentY);
+            currentY = addText(`konsekuensi apabila peserta didik yang sudah dinyatakan mutasi dari sekolah tertentu`, marginLeft, currentY);
+            currentY = addText(`tidak bisa kembali menjadi peserta didik di sekolah tersebut.`, marginLeft, currentY);
+            
+            currentY += 10;
+            
+            // Lampiran
+            currentY = addText(`Terimakasih: surat keterangan formasi dan persetujuan`, marginLeft, currentY);
+            
+            currentY += 20;
+            
+            // Tanda tangan
+            const signatureX = 130;
+            currentY = addText('Hormat kami', signatureX, currentY);
+            currentY += 15;
+            currentY = addText('Orangtua/Wali', signatureX, currentY);
+            
+            currentY += 25;
+            
+            // Footer dengan garis untuk tanda tangan
+            doc.line(signatureX - 10, currentY, signatureX + 40, currentY);
+            currentY = addText(`(........................................)`, signatureX - 5, currentY);
+            
+            currentY += 10;
+            
+            // Waktu dan Nomor
+            const now = new Date();
+            const waktuText = `Waktu ${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`;
+            currentY = addText(waktuText, marginLeft, currentY);
+            
+            // ID Pengunduran di pojok kanan bawah
+            doc.setFontSize(9);
+            doc.setTextColor(100, 100, 100);
+            doc.text(`ID: ${data.id_pengundurandiri}`, 180, 285, null, null, 'right');
+            
+            // Simpan PDF
+            const fileName = `Pengunduran_Diri_${data.nama_siswa.replace(/\s+/g, '_')}_${data.id_pengundurandiri}.pdf`;
+            doc.save(fileName);
+        }
+
+        // Fungsi untuk print data yang sudah ada
+        async function printPengunduran(id) {
+            try {
+                const { data, error } = await _supabase
+                    .from('pengundurandiri')
+                    .select('*')
+                    .eq('id_pengundurandiri', id)
+                    .single();
+
+                if (error) throw error;
+
+                if (data) {
+                    await generatePDF(data);
+                }
+            } catch (error) {
+                console.error('Error loading data for print:', error);
+                alert('Gagal memuat data untuk dicetak');
+            }
+        }
+
+        // Fungsi untuk export semua data ke PDF
+        document.getElementById('exportBtn').addEventListener('click', async () => {
+            if (allPengunduranData.length === 0) {
+                alert('Tidak ada data untuk diexport');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            
+            doc.setFontSize(16);
+            doc.text('DAFTAR PENGUNDURAN DIRI SISWA', 105, 20, null, null, 'center');
+            doc.setFontSize(12);
+            doc.text(document.getElementById('headerSchoolName').textContent, 105, 30, null, null, 'center');
+            
+            // Buat tabel
+            const headers = [
+                ['No', 'Nama Siswa', 'NIS/NISN', 'Kelas', 'Tanggal Pengunduran', 'Alasan']
+            ];
+            
+            const tableData = allPengunduranData.map((item, index) => [
+                index + 1,
+                item.nama_siswa || '-',
+                item.nisn || '-',
+                item.kelas || '-',
+                item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID') : '-',
+                item.alasan ? (item.alasan.length > 50 ? item.alasan.substring(0, 47) + '...' : item.alasan) : '-'
+            ]);
+            
+            doc.autoTable({
+                head: headers,
+                body: tableData,
+                startY: 40,
+                theme: 'grid',
+                styles: { fontSize: 9 },
+                headStyles: { fillColor: [191, 28, 28] }
+            });
+            
+            const today = new Date().toLocaleDateString('id-ID');
+            doc.setFontSize(10);
+            doc.text(`Dicetak pada: ${today}`, 20, doc.lastAutoTable.finalY + 10);
+            
+            doc.save(`Daftar_Pengunduran_Diri_${today.replace(/\//g, '-')}.pdf`);
+        });
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            
+            if (!searchTerm) {
+                renderTable(allPengunduranData);
+                return;
+            }
+            
+            const filteredData = allPengunduranData.filter(item => {
+                return (
+                    (item.nama_siswa && item.nama_siswa.toLowerCase().includes(searchTerm)) ||
+                    (item.nisn && item.nisn.toLowerCase().includes(searchTerm)) ||
+                    (item.nama_ayah && item.nama_ayah.toLowerCase().includes(searchTerm)) ||
+                    (item.kelas && item.kelas.toLowerCase().includes(searchTerm)) ||
+                    (item.alasan && item.alasan.toLowerCase().includes(searchTerm))
+                );
+            });
+            
+            renderTable(filteredData);
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar();
+            initUserProfile();
+            loadSchoolInfo();
+            loadPengunduranDiri();
+            initModal();
+        });
+    </script>
+</body>
+</html>

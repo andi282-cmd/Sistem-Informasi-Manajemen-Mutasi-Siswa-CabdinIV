@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil Lembaga | SISTEM INFORMASI MANAJEMEN MUTASI SISWA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #7209b7;
+            --accent: #f72585;
+            --success: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --border-radius: 10px;
+            --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* bag header*/
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.2rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            font-size: 2.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 50%;
+        }
+
+        .logo-text h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        .logo-text p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* konten di hero */
+        .dashboard {
+            padding: 30px 0 50px;
+            flex-grow: 1;
+        }
+
+        /* Hamburger Menu */
+        .hamburger-menu {
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100%;
+            background: var(--dark);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            z-index: 1002;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 1.5rem;            
+            background: #1a1a1a;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header h3 {
+            font-size: 1.2rem;
+            margin: 0;
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: var(--transition);
+        }
+
+        .close-sidebar:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 15px 0;
+            flex-grow: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 14px 24px;            
+            color: var(--light-gray);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            position: relative;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-menu li a:hover {
+            background-color: #FFD700; /* Kuning */
+            color: var(--dark);
+            border-left-color: #FFD700;
+            transform: translateX(5px);
+        }
+
+        .sidebar-menu li a i {
+            width: 30px;
+            font-size: 1.1rem;
+            color: #adb5bd;
+            transition: var(--transition);
+            margin-right: 10px;
+        }
+
+        .sidebar-menu li a:hover i {
+            color: var(--dark);
+        }
+
+        .sidebar-menu li.active > .sidebar-dropdown-toggle {
+            background-color: rgba(255, 215, 0, 0.1);
+            color: #FFD700;
+            border-left-color: #FFD700;
+        }
+
+        /* Sidebar Dropdown */
+        .sidebar-dropdown-toggle .dropdown-icon {
+            margin-left: auto;
+            transition: transform 0.3s ease;
+            font-size: 0.8rem;
+        }
+
+        .sidebar-menu li.active > .sidebar-dropdown-toggle .dropdown-icon {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-submenu {
+            list-style: none;
+            padding-left: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: #2c2c2c;
+        }
+
+        .sidebar-submenu li a {
+            padding-left: 74px; /* Indent submenu items */
+            font-size: 0.9rem;
+            font-weight: 400;
+        }
+
+        /* Overlay */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Sidebar Footer */
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 20px 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-user-profile .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .sidebar-user-info {
+            flex-grow: 1;
+            line-height: 1.3;
+            overflow: hidden;
+        }
+
+        .sidebar-user-info .user-name {
+            font-weight: 600;
+            color: white;
+            display: block;
+            white-space: nowrap;
+        }
+
+        .sidebar-user-profile .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .logout-btn {
+            font-size: 1.3rem;
+            color: var(--light-gray);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .logout-btn:hover {
+            color: var(--accent);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: white;
+            padding: 25px 0;
+            margin-top: 40px;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .footer-logo i {
+            font-size: 1.8rem;
+            color: var(--success);
+        }
+
+        .copyright {
+            color: var(--light-gray);
+            font-size: 0.9rem;
+        }
+
+        .footer-text {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .footer-agency {
+            font-size: 0.85rem;
+            color: var(--light-gray);
+            margin-top: 5px;
+            line-height: 1.4;
+            font-weight: 300;
+        }
+
+        .footer-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 15px;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 12px;
+        }
+
+        .social-icon {
+            width: 38px;
+            height: 38px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .social-icon:hover {
+            background: var(--primary);
+            transform: translateY(-3px);
+            color: white;
+        }
+
+        .profile-section {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--box-shadow);
+        }
+
+        .profile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-bottom: 1px solid var(--light-gray);
+            padding-bottom: 20px;
+        }
+
+        .profile-header h2 {
+            color: var(--primary);
+            font-size: 1.8rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+
+        .btn-secondary {
+            background-color: var(--gray);
+            color: white;
+        }
+        .btn-secondary:hover { background-color: #5a6268; }
+
+        .btn-success {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-success:hover { background-color: #218838; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--dark);
+            font-size: 0.9rem;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            font-family: 'Poppins', sans-serif;
+            transition: var(--transition);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(67, 97, 238, 0.2);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .map-preview {
+            margin-top: 10px;
+            border-radius: 8px;
+            overflow: hidden;
+            height: 200px;
+            background-color: var(--light-gray);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gray);
+            border: 1px solid #ced4da;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .input-group input {
+            flex-grow: 1;
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .btn-map-picker {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 0 8px 8px 0;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 1.1rem;
+        }
+
+        .btn-map-picker:hover {
+            background: var(--primary);
+        }
+
+        .map-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .map-modal.active {
+            display: flex;
+        }
+
+        .map-modal-content {
+            background: white;
+            width: 90%;
+            max-width: 800px;
+            height: 80%;
+            border-radius: var(--border-radius);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .map-modal-header {
+            padding: 15px 20px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .map-modal-body {
+            flex-grow: 1;
+            position: relative;
+        }
+
+        #pickerMap {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-modal-footer {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid var(--light-gray);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .notification-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 3000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .notification-modal.active {
+            display: flex;
+            opacity: 1;
+        }
+        .notification-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+        }
+        .notification-modal.active .notification-content {
+            transform: scale(1);
+        }
+
+        /* media */
+        @media (max-width: 768px) {
+            .header-content, .profile-header {
+                flex-direction: column;
+                gap: 20px;
+                align-items: flex-start;
+            }
+            
+            .footer-content {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .footer-right {
+                align-items: center;
+            }
+            
+            .footer-logo {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .logo-text h1 {
+                font-size: 1.1rem;
+            }
+
+            .logo-text p {
+                font-size: 0.8rem;
+            }
+
+            .footer-text h3 {
+                font-size: 1rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+   <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>Menu Utama</h3>
+            <button class="close-sidebar" id="closeSidebar">&times;</button>
+        </div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="dashboardcabdin.html">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="sidebar-dropdown-toggle">
+                    <i class="fas fa-cogs"></i>
+                    <span>Pengaturan Aplikasi</span>
+                    <i class="fas fa-chevron-down dropdown-icon"></i>
+                </a>
+                <ul class="sidebar-submenu">
+                    <li><a href="profilcabdin.html"><i class="fas fa-university"></i> Identitas Lembaga</a></li>
+                    <li><a href="admincabdin.html"><i class="fas fa-user-shield"></i> Admin Cabdin</a></li>
+                    <li><a href="adminsekolah.html"><i class="fas fa-user-cog"></i> Admin Sekolah</a></li>
+                    <li><a href="uploadtemplate.html"><i class="fas fa-file-upload"></i> Upload Template Dokumen Mutasi</a></li>
+                   
+                </ul>
+            </li>
+            <li>
+                <a href="datasekolah.html">
+                    <i class="fas fa-school"></i>
+                    <span>Data Sekolah</span>
+                </a>
+            </li>
+            <li>
+                <a href="formasicabdin.html">
+                    <i class="fas fa-child"></i>
+                    <span>Formasi Rombel</span>
+                </a>
+            </li>
+            <li>
+                <a href="mutasicabdin.html">
+                    <i class="fas fa-file-import"></i>
+                    <span>Pengajuan Mutasi</span>
+                </a>
+            </li>
+            <li>
+                <a href="riwayatmutasicabdin.html">
+                    <i class="fas fa-history"></i>
+                    <span>Riwayat Mutasi Siswa</span>
+                </a>
+            </li>
+            <li>
+                <a href="pengundurandiricabdin.html">
+                    <i class="fas fa-user-times"></i>
+                    <span>Pengunduran Diri Siswa</span>
+                </a>
+            </li>
+            <li>
+                <a href="backup.html">
+                    <i class="fas fa-database"></i>
+                    <span>Backup & Reset</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="sidebar-user-profile">
+                <div class="user-avatar" id="sidebarUserAvatar">
+                </div>
+                <div class="sidebar-user-info">
+                    <span class="user-name" id="sidebarUserName">Admin</span>
+                </div>
+                <a href="index.html" class="logout-btn" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div class="hamburger-menu" id="hamburgerMenu">
+                        <i class="fas fa-bars"></i>
+                    </div>
+                    <div class="logo">
+                        <div class="logo-icon">
+                            <img src="logo.png" alt="Logo" style="height:48px;width:48px;object-fit:contain;display:block;border-radius:50%;" />
+                        </div>
+                        <div class="logo-text">
+                            <h1>SISTEM INFORMASI MANAJEMEN MUTASI SISWA</h1>
+                            <p>Cabang Dinas Wilayah IV - Bangka Barat - Provinsi Kepulauan Bangka Belitung</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- bagian main konten -->
+    <main class="dashboard">
+        <div class="container">
+            <section class="profile-section">
+                <div class="profile-header">
+                    <h2>Profil Lembaga</h2>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" id="inputDataBtn"><i class="fas fa-plus-circle"></i> Input Data Lembaga</button>
+                        <button class="btn btn-secondary" id="resetDataBtn"><i class="fas fa-sync-alt"></i> Reset</button>
+                        <button class="btn btn-success" id="updateDataBtn"><i class="fas fa-save"></i> Update</button>
+                    </div>
+                </div>
+                
+                <form style="margin-top: 30px;">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="nama-lembaga">Nama Lembaga</label>
+                            <input type="text" id="nama-lembaga" placeholder="Contoh: Cabang Dinas Wilayah IV">
+                        </div>
+                        <div class="form-group">
+                            <label for="ijin-pendirian">Ijin Pendirian</label>
+                            <input type="text" id="ijin-pendirian" placeholder="Nomor SK Ijin Pendirian">
+                        </div>
+                        <div class="form-group">
+                            <label for="nama-pimpinan">Nama Pimpinan</label>
+                            <input type="text" id="nama-pimpinan" placeholder="Nama lengkap pimpinan">
+                        </div>
+                        <div class="form-group">
+                            <label for="nip">NIP</label>
+                            <input type="text" id="nip" placeholder="NIP Pimpinan">
+                        </div>
+                        <div class="form-group">
+                            <label for="jabatan">Jabatan</label>
+                            <input type="text" id="jabatan" placeholder="Contoh: Kepala Cabang Dinas">
+                        </div>
+                        <div class="form-group">
+                            <label for="pangkat-golongan">Pangkat/Golongan</label>
+                            <input type="text" id="pangkat-golongan" placeholder="Contoh: Pembina / IV.a">
+                        </div>
+                        <div class="form-group">
+                            <label for="telepon-kantor">Telepon Kantor</label>
+                            <input type="tel" id="telepon-kantor" placeholder="Nomor telepon kantor">
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" placeholder="Alamat email resmi">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="alamat-lengkap">Alamat Lengkap</label>
+                            <textarea id="alamat-lengkap" rows="3" placeholder="Masukkan alamat lengkap kantor"></textarea>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="map-url">URL Google Map</label>
+                            <div class="input-group">
+                                <input type="text" id="map-url" placeholder="Contoh: https://maps.google.com/maps?q=...">
+                                <button type="button" class="btn-map-picker" id="openMapBtn" title="Pilih Lokasi di Peta"><i class="fas fa-map-marked-alt"></i></button>
+                            </div>
+                            <div class="map-preview" id="mapPreviewContainer">
+                                <span><i class="fas fa-map-marked-alt"></i> Pratinjau Peta akan muncul di sini</span>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <i class="fas fa-graduation-cap"></i>
+                    <div class="footer-text">
+                        <h3>Sistem Informasi Manajemen Mutasi Siswa</h3>
+                        <p class="footer-agency">Cabang Dinas Wilayah IV Bangka Barat<br>Provinsi Kepulauan Bangka Belitung</p>
+                    </div>
+                </div>
+                <div class="footer-right">
+                    <div class="social-links">
+                        <a href="#" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-icon" title="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-icon" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                    <div class="copyright">
+                        <p>&copy;Kenji Studio Develover.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div class="map-modal" id="mapModal">
+        <div class="map-modal-content">
+            <div class="map-modal-header">
+                <h3 style="font-size: 1.2rem; margin: 0;">Pilih Lokasi Kantor</h3>
+                <button id="closeMapModal" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <div class="map-modal-body">
+                <div id="pickerMap"></div>
+            </div>
+            <div class="map-modal-footer">
+                <button class="btn btn-secondary" id="cancelMapBtn">Batal</button>
+                <button class="btn btn-primary" id="selectLocationBtn">Pilih Lokasi Ini</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification-modal" id="notificationModal">
+        <div class="notification-content">
+            <div style="font-size: 3rem; color: var(--accent); margin-bottom: 15px;"><i class="fas fa-exclamation-circle"></i></div>
+            <h3 style="margin-bottom: 15px; color: var(--dark);">Peringatan</h3>
+            <p id="notificationMessage" style="color: var(--gray); margin-bottom: 25px; line-height: 1.6;"></p>
+            <button id="closeNotificationBtn" class="btn btn-primary" style="margin: 0 auto;">Mengerti</button>
+        </div>
+    </div>
+
+    <script>
+        function initSidebar() {
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+            const sidebar = document.getElementById('sidebar');
+            const closeSidebarBtn = document.getElementById('closeSidebar');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const dropdownToggles = document.querySelectorAll('.sidebar-dropdown-toggle');
+
+            function openSidebar() {
+                sidebar.classList.add('active');
+                sidebarOverlay.classList.add('active');
+            }
+
+            function closeSidebar() {
+                sidebar.classList.remove('active');
+                sidebarOverlay.classList.remove('active');
+            }
+
+            hamburgerMenu.addEventListener('click', openSidebar);
+            closeSidebarBtn.addEventListener('click', closeSidebar);
+            sidebarOverlay.addEventListener('click', closeSidebar);
+
+            dropdownToggles.forEach(toggle => {
+                toggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const parentLi = this.parentElement;
+                    const submenu = this.nextElementSibling;
+                    
+                    parentLi.classList.toggle('active');
+                    
+                    if (submenu.style.maxHeight) {
+                        submenu.style.maxHeight = null;
+                    } else {
+                        submenu.style.maxHeight = submenu.scrollHeight + "px";
+                    }
+                });
+            });
+        }
+
+        function initMapPicker() {
+            const openMapBtn = document.getElementById('openMapBtn');
+            const mapModal = document.getElementById('mapModal');
+            const closeMapModal = document.getElementById('closeMapModal');
+            const cancelMapBtn = document.getElementById('cancelMapBtn');
+            const selectLocationBtn = document.getElementById('selectLocationBtn');
+            const mapUrlInput = document.getElementById('map-url');
+            const mapPreviewContainer = document.getElementById('mapPreviewContainer');
+
+            let map;
+            let marker;
+            let selectedLat = -2.066667; 
+            let selectedLng = 105.166667;
+
+            function openModal() {
+                mapModal.classList.add('active');
+                
+                
+                if (!map) {
+                    map = L.map('pickerMap').setView([selectedLat, selectedLng], 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    }).addTo(map);
+
+                    marker = L.marker([selectedLat, selectedLng], {draggable: true}).addTo(map);
+
+                    map.on('click', function(e) {
+                        marker.setLatLng(e.latlng);
+                        selectedLat = e.latlng.lat;
+                        selectedLng = e.latlng.lng;
+                    });
+
+                    marker.on('dragend', function(e) {
+                        const latlng = marker.getLatLng();
+                        selectedLat = latlng.lat;
+                        selectedLng = latlng.lng;
+                    });
+                } else {
+                    setTimeout(() => {
+                        map.invalidateSize();
+                        map.setView([selectedLat, selectedLng], 13);
+                        marker.setLatLng([selectedLat, selectedLng]);
+                    }, 100);
+                }
+            }
+
+            function closeModal() {
+                mapModal.classList.remove('active');
+            }
+
+            function updateMapPreview(url) {
+                if (url && url.trim() !== "") {
+                    mapPreviewContainer.innerHTML = `<iframe src="${url}" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>`;
+                } else {
+                    mapPreviewContainer.innerHTML = `<span><i class="fas fa-map-marked-alt"></i> Pratinjau Peta akan muncul di sini</span>`;
+                }
+            }
+
+            openMapBtn.addEventListener('click', openModal);
+            closeMapModal.addEventListener('click', closeModal);
+            cancelMapBtn.addEventListener('click', closeModal);
+
+            selectLocationBtn.addEventListener('click', function() {
+                const embedUrl = `https://maps.google.com/maps?q=${selectedLat},${selectedLng}&hl=id&z=16&output=embed`;
+                mapUrlInput.value = embedUrl;
+                updateMapPreview(embedUrl);
+                closeModal();
+            });
+
+            mapUrlInput.addEventListener('change', function() {
+                updateMapPreview(this.value);
+            });
+
+            mapModal.addEventListener('click', function(e) {
+                if (e.target === mapModal) closeModal();
+            });
+        }
+
+        function initSupabase() {
+             const supabaseUrl = 'https://kbycumhmrnfrsillkqbz.supabase.co';
+             const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtieWN1bWhtcm5mcnNpbGxrcWJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1ODQxNjIsImV4cCI6MjA4NTE2MDE2Mn0.-gbbN9cpdfsTTUyQ2Q2znF9KXj-KjOzCqlnSEc-wEYE';
+             const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+ 
+             const form = document.querySelector('.profile-section form');
+             const inputDataBtn = document.getElementById('inputDataBtn');
+             const updateDataBtn = document.getElementById('updateDataBtn');
+             const resetDataBtn = document.getElementById('resetDataBtn');
+             const mapPreviewContainer = document.getElementById('mapPreviewContainer');
+ 
+             const notificationModal = document.getElementById('notificationModal');
+             const notificationMessage = document.getElementById('notificationMessage');
+             const closeNotificationBtn = document.getElementById('closeNotificationBtn');
+ 
+             let currentDataId = null;
+ 
+             function showNotification(message) {
+                 notificationMessage.textContent = message;
+                 notificationModal.classList.add('active');
+             }
+ 
+             function getFormData() {
+                 return {
+                     nama_lembaga: document.getElementById('nama-lembaga').value,
+                     ijin_pendirian: document.getElementById('ijin-pendirian').value,
+                     nama_pimpinan: document.getElementById('nama-pimpinan').value,
+                     nip: document.getElementById('nip').value,
+                     jabatan: document.getElementById('jabatan').value,
+                     pangkat_golongan: document.getElementById('pangkat-golongan').value,
+                     alamat: document.getElementById('alamat-lengkap').value,
+                     map: document.getElementById('map-url').value,
+                     tlp: document.getElementById('telepon-kantor').value || null,
+                     email: document.getElementById('email').value
+                 };
+             }
+ 
+             function populateForm(data) {
+                 document.getElementById('nama-lembaga').value = data.nama_lembaga || '';
+                 document.getElementById('ijin-pendirian').value = data.ijin_pendirian || '';
+                 document.getElementById('nama-pimpinan').value = data.nama_pimpinan || '';
+                 document.getElementById('nip').value = data.nip || '';
+                 document.getElementById('jabatan').value = data.jabatan || '';
+                 document.getElementById('pangkat-golongan').value = data.pangkat_golongan || '';
+                 document.getElementById('alamat-lengkap').value = data.alamat || '';
+                 document.getElementById('map-url').value = data.map || '';
+                 document.getElementById('telepon-kantor').value = data.tlp || '';
+                 document.getElementById('email').value = data.email || '';
+ 
+                 if (data.map) {
+                     mapPreviewContainer.innerHTML = `<iframe src="${data.map}" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>`;
+                 } else {
+                     mapPreviewContainer.innerHTML = `<span><i class="fas fa-map-marked-alt"></i> Pratinjau Peta akan muncul di sini</span>`;
+                 }
+             }
+ 
+             async function loadInitialData() {
+                 try {
+                     const { data, error } = await _supabase
+                         .from('identitascabdin')
+                         .select('*')
+                         .order('id', { ascending: false })
+                         .limit(1)
+                         .maybeSingle();
+                     
+                     if (error) throw error;
+                     
+                     if (data) {
+                         currentDataId = data.id;
+                         populateForm(data);
+                     }
+                 } catch (err) {
+                     console.error('Gagal memuat data:', err.message);
+                     alert('Gagal memuat data awal: ' + err.message);
+                 }
+             }
+ 
+             inputDataBtn.addEventListener('click', async (e) => {
+                 e.preventDefault();
+ 
+                 if (currentDataId) {
+                     showNotification("Data lembaga sudah ada. Gunakan tombol 'Update' untuk mengubah atau 'Reset' untuk menghapus dan menginput ulang.");
+                     return;
+                 }
+ 
+                 const formData = getFormData();
+ 
+                 if (!formData.nama_lembaga || !formData.nama_pimpinan) {
+                     alert('Nama Lembaga dan Nama Pimpinan wajib diisi!');
+                     return;
+                 }
+ 
+                 const { data, error } = await _supabase
+                     .from('identitascabdin')
+                     .insert([formData])
+                     .select()
+                     .single();
+ 
+                 if (error) {
+                     console.error('Error inserting data:', error);
+                     alert('Gagal menyimpan data: ' + error.message);
+                 } else {
+                     alert('Data lembaga berhasil disimpan!');
+                     currentDataId = data.id;
+                     populateForm(data);
+                 }
+             });
+ 
+             updateDataBtn.addEventListener('click', async (e) => {
+                 e.preventDefault();
+ 
+                 if (!currentDataId) {
+                     alert('Belum ada data untuk diupdate. Silakan input data baru terlebih dahulu.');
+                     return;
+                 }
+ 
+                 const formData = getFormData();
+ 
+                 const { data, error } = await _supabase
+                     .from('identitascabdin')
+                     .update(formData)
+                     .eq('id', currentDataId)
+                     .select()
+                     .single();
+ 
+                 if (error) {
+                     console.error('Error updating data:', error);
+                     alert('Gagal mengupdate data: ' + error.message);
+                 } else {
+                     alert('Data lembaga berhasil diperbarui!');
+                     populateForm(data);
+                 }
+             });
+ 
+             resetDataBtn.addEventListener('click', async (e) => {
+                 e.preventDefault();
+                 
+                 if (!currentDataId) {
+                     alert('Tidak ada data untuk direset.');
+                     return;
+                 }
+ 
+                 if (confirm('Apakah Anda yakin ingin mereset dan menghapus data lembaga saat ini? Aksi ini tidak dapat dibatalkan.')) {
+                     const { error } = await _supabase
+                         .from('identitascabdin')
+                         .delete()
+                         .eq('id', currentDataId);
+ 
+                     if (error) {
+                         console.error('Error deleting data:', error);
+                         alert('Gagal mereset data: ' + error.message);
+                     } else {
+                         form.reset();
+                         mapPreviewContainer.innerHTML = `<span><i class="fas fa-map-marked-alt"></i> Pratinjau Peta akan muncul di sini</span>`;
+                         currentDataId = null;
+                         showNotification("Data berhasil direset. Silakan masukkan data identitas lembaga yang baru.");
+                     }
+                 }
+             });
+ 
+             closeNotificationBtn.addEventListener('click', () => {
+                 notificationModal.classList.remove('active');
+             });
+ 
+             notificationModal.addEventListener('click', (e) => {
+                 if (e.target === notificationModal) {
+                     notificationModal.classList.remove('active');
+                 }
+             });
+ 
+             loadInitialData();
+        }
+
+        function initUserProfile() {
+            const adminNama = sessionStorage.getItem('adminNama');
+            const adminPhoto = sessionStorage.getItem('adminPhoto');
+            const adminInitial = sessionStorage.getItem('adminInitial');
+
+            if (!adminNama) {
+                alert('Sesi Anda telah berakhir atau Anda belum login. Silakan login kembali.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const avatarEl = document.getElementById('sidebarUserAvatar');
+            const nameEl = document.getElementById('sidebarUserName');
+
+            nameEl.textContent = adminNama;
+
+            if (adminPhoto && adminPhoto !== 'null' && adminPhoto !== '') {
+                avatarEl.innerHTML = `<img src="${adminPhoto}" alt="Foto ${adminNama}">`;
+            } else {
+                avatarEl.innerHTML = `<span>${adminInitial}</span>`;
+            }
+
+            const logoutBtn = document.querySelector('.logout-btn');
+            logoutBtn.addEventListener('click', function() {
+                sessionStorage.clear(); // Hapus semua data sesi saat logout
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar();
+            initMapPicker();
+            initSupabase();
+            initUserProfile();
+        });
+    </script>
+</body>
+</html>

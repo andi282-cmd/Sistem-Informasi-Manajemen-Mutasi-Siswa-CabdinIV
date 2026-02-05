@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Pengunduran Diri Siswa | SISTEM INFORMASI MANAJEMEN MUTASI SISWA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #7209b7;
+            --accent: #f72585;
+            --success: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --border-radius: 10px;
+            --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.2rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 15px; }
+        .logo-icon {
+            font-size: 2.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 50%;
+        }
+        .logo-text h1 { font-size: 1.6rem; font-weight: 700; }
+        .logo-text p { font-size: 0.9rem; opacity: 0.9; }
+
+        /* Sidebar */
+        .hamburger-menu { font-size: 1.5rem; color: white; cursor: pointer; }
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100%;
+            background: var(--dark);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            z-index: 1002;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar.active { transform: translateX(0); }
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 1.5rem;            
+            background: #1a1a1a;
+            color: white;
+            flex-shrink: 0;
+        }
+        .sidebar-header h3 { font-size: 1.2rem; margin: 0; }
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: var(--transition);
+        }
+        .close-sidebar:hover { opacity: 1; transform: rotate(90deg); }
+        .sidebar-menu {
+            list-style: none;
+            padding: 15px 0;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 14px 24px;            
+            color: var(--light-gray);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            position: relative;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .sidebar-menu li a:hover, .sidebar-menu li.active > a {
+            background-color: #FFD700;
+            color: var(--dark);
+            border-left-color: #FFD700;
+            transform: translateX(5px);
+        }
+        .sidebar-menu li a i {
+            width: 30px;
+            font-size: 1.1rem;
+            color: #adb5bd;
+            transition: var(--transition);
+            margin-right: 10px;
+        }
+        .sidebar-menu li a:hover i, .sidebar-menu li.active > a i { color: var(--dark); }
+        .sidebar-menu li.active > .sidebar-dropdown-toggle {
+            background-color: rgba(255, 215, 0, 0.1);
+            color: #FFD700;
+            border-left-color: #FFD700;
+        }
+        .sidebar-dropdown-toggle .dropdown-icon {
+            margin-left: auto;
+            transition: transform 0.3s ease;
+            font-size: 0.8rem;
+        }
+        .sidebar-menu li.active > .sidebar-dropdown-toggle .dropdown-icon {
+            transform: rotate(180deg);
+        }
+        .sidebar-submenu {
+            list-style: none;
+            padding-left: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: rgba(255, 215, 0, 0.1);
+        }
+        .sidebar-submenu li a { padding-left: 74px; font-size: 0.9rem; font-weight: 400; }
+        .sidebar-submenu li a:hover { background-color: #FFD700; color: var(--dark); }
+        .sidebar-submenu li a:hover i { color: var(--dark); }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+        .sidebar-overlay.active { opacity: 1; visibility: visible; }
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 20px 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .sidebar-user-profile { display: flex; align-items: center; gap: 12px; }
+        .sidebar-user-profile .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .sidebar-user-profile .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+        .sidebar-user-info { flex-grow: 1; line-height: 1.3; overflow: hidden; }
+        .sidebar-user-info .user-name { font-weight: 600; color: white; display: block; white-space: nowrap; }
+        .logout-btn { font-size: 1.3rem; color: var(--light-gray); text-decoration: none; transition: var(--transition); }
+        .logout-btn:hover { color: var(--accent); }
+
+        /* Main Content */
+        .dashboard { padding: 30px 0 50px; flex-grow: 1; }
+        .page-header {
+            margin-bottom: 30px;
+            background: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+        .page-header h2 { color: var(--primary); font-size: 1.8rem; margin-bottom: 20px; }
+        
+        .controls-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .btn-export {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+        .btn-export:hover { background-color: #d90467; transform: translateY(-2px); }
+
+        .search-box {
+            position: relative;
+            max-width: 300px;
+            width: 100%;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 10px 15px 10px 40px;
+            border: 1px solid #ced4da;
+            border-radius: 50px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        .search-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+        }
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray);
+        }
+
+        /* Table */
+        .table-container {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--box-shadow);
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        .table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+        .table th, .table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        .table th {
+            font-weight: 600;
+            color: var(--gray);
+            font-size: 0.9rem;
+            background-color: #f8f9fa;
+        }
+        .table td { font-size: 0.95rem; color: var(--dark); }
+
+        /* Footer */
+        footer { background: var(--dark); color: white; padding: 25px 0; margin-top: 40px; }
+        .footer-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .footer-logo { display: flex; align-items: center; gap: 10px; }
+        .footer-logo i { font-size: 1.8rem; color: var(--success); }
+        .copyright { color: var(--light-gray); font-size: 0.9rem; }
+        .footer-text { display: flex; flex-direction: column; }
+        .footer-agency { font-size: 0.85rem; color: var(--light-gray); margin-top: 5px; line-height: 1.4; font-weight: 300; }
+        .footer-right { display: flex; flex-direction: column; align-items: flex-end; gap: 15px; }
+        .social-links { display: flex; gap: 12px; }
+        .social-icon {
+            width: 38px; height: 38px; background: rgba(255, 255, 255, 0.1); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; color: white; text-decoration: none; transition: var(--transition);
+        }
+        .social-icon:hover { background: var(--primary); transform: translateY(-3px); color: white; }
+
+        @media (max-width: 768px) {
+            .header-content, .footer-content, .controls-container { flex-direction: column; gap: 20px; text-align: center; align-items: center; }
+            .footer-right, .footer-logo { align-items: center; }
+            .search-box { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+   <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>Menu Utama</h3>
+            <button class="close-sidebar" id="closeSidebar">&times;</button>
+        </div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="dashboardcabdin.html">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="sidebar-dropdown-toggle">
+                    <i class="fas fa-cogs"></i>
+                    <span>Pengaturan Aplikasi</span>
+                    <i class="fas fa-chevron-down dropdown-icon"></i>
+                </a>
+                <ul class="sidebar-submenu">
+                    <li><a href="profilcabdin.html"><i class="fas fa-university"></i> Identitas Lembaga</a></li>
+                    <li><a href="admincabdin.html"><i class="fas fa-user-shield"></i> Admin Cabdin</a></li>
+                    <li><a href="adminsekolah.html"><i class="fas fa-user-cog"></i> Admin Sekolah</a></li>
+                    <li><a href="uploadtemplate.html"><i class="fas fa-file-upload"></i> Upload Template Dokumen Mutasi</a></li>
+                   
+                </ul>
+            </li>
+            <li>
+                <a href="datasekolah.html">
+                    <i class="fas fa-school"></i>
+                    <span>Data Sekolah</span>
+                </a>
+            </li>
+            <li>
+                <a href="formasicabdin.html">
+                    <i class="fas fa-child"></i>
+                    <span>Formasi Rombel</span>
+                </a>
+            </li>
+            <li>
+                <a href="mutasicabdin.html">
+                    <i class="fas fa-file-import"></i>
+                    <span>Pengajuan Mutasi</span>
+                </a>
+            </li>
+            <li>
+                <a href="riwayatmutasicabdin.html">
+                    <i class="fas fa-history"></i>
+                    <span>Riwayat Mutasi Siswa</span>
+                </a>
+            </li>
+            <li>
+                <a href="pengundurandiricabdin.html">
+                    <i class="fas fa-user-times"></i>
+                    <span>Pengunduran Diri Siswa</span>
+                </a>
+            </li>
+            <li>
+                <a href="backup.html">
+                    <i class="fas fa-database"></i>
+                    <span>Backup & Reset</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="sidebar-user-profile">
+                <div class="user-avatar" id="sidebarUserAvatar">
+                </div>
+                <div class="sidebar-user-info">
+                    <span class="user-name" id="sidebarUserName">Admin</span>
+                </div>
+                <a href="index.html" class="logout-btn" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div class="hamburger-menu" id="hamburgerMenu"><i class="fas fa-bars"></i></div>
+                    <div class="logo">
+                        <div class="logo-icon"><img src="logo.png" alt="Logo" style="height:48px;width:48px;object-fit:contain;display:block;border-radius:50%;" /></div>
+                        <div class="logo-text">
+                            <h1>SISTEM INFORMASI MANAJEMEN MUTASI SISWA</h1>
+                            <p>Cabang Dinas Wilayah IV - Bangka Barat - Provinsi Kepulauan Bangka Belitung</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dashboard">
+        <div class="container">
+            <div class="page-header">
+                <h2>Data Pengunduran Diri Siswa (Semua Sekolah)</h2>
+                <div class="controls-container">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="Cari Nama Siswa, NISN, atau Sekolah...">
+                    </div>
+                    <button class="btn-export" id="exportBtn">
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="table" id="pengunduranTable">
+                    <thead>
+                        <tr>
+                            <th>ID Pengunduran Diri</th>
+                            <th>Tempat</th>
+                            <th>Tanggal</th>
+                            <th>Nama Orang Tua</th>
+                            <th>Status</th>
+                            <th>Pekerjaan</th>
+                            <th>Alamat Lengkap</th>
+                            <th>Tlp</th>
+                            <th>Nama Siswa</th>
+                            <th>NIS/NISN</th>
+                            <th>Tempat Lahir</th>
+                            <th>Tanggal Lahir</th>
+                            <th>Kelas</th>
+                            <th>Jenis Kelamin</th>
+                            <th>Alamat</th>
+                            <th>Nama Ibu</th>
+                            <th>Alasan Pengunduran Diri</th>
+                            <th>Dokumen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="18" style="text-align:center;">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <i class="fas fa-graduation-cap"></i>
+                    <div class="footer-text">
+                        <h3>Sistem Informasi Manajemen Mutasi Siswa</h3>
+                        <p class="footer-agency">Cabang Dinas Wilayah IV Bangka Barat<br>Provinsi Kepulauan Bangka Belitung</p>
+                    </div>
+                </div>
+                <div class="footer-right">
+                    <div class="social-links">
+                        <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                    <div class="copyright"><p>&copy;Kenji Studio Develover.</p></div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const supabaseUrl = 'https://kbycumhmrnfrsillkqbz.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtieWN1bWhtcm5mcnNpbGxrcWJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1ODQxNjIsImV4cCI6MjA4NTE2MDE2Mn0.-gbbN9cpdfsTTUyQ2Q2znF9KXj-KjOzCqlnSEc-wEYE';
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        let allData = [];
+
+        function initSidebar() {
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+            const sidebar = document.getElementById('sidebar');
+            const closeSidebarBtn = document.getElementById('closeSidebar');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const dropdownToggles = document.querySelectorAll('.sidebar-dropdown-toggle');
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('active');
+                sidebarOverlay.classList.toggle('active');
+            }
+
+            hamburgerMenu.addEventListener('click', toggleSidebar);
+            closeSidebarBtn.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            dropdownToggles.forEach(toggle => {
+                toggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const parentLi = this.parentElement;
+                    const submenu = this.nextElementSibling;
+                    parentLi.classList.toggle('active');
+                    if (submenu.style.maxHeight) submenu.style.maxHeight = null;
+                    else submenu.style.maxHeight = submenu.scrollHeight + "px";
+                });
+            });
+        }
+
+        function initUserProfile() {
+            const adminNama = sessionStorage.getItem('adminNama');
+            const adminPhoto = sessionStorage.getItem('adminPhoto');
+            const adminInitial = sessionStorage.getItem('adminInitial');
+
+            if (!adminNama) {
+                alert('Sesi Anda telah berakhir atau Anda belum login. Silakan login kembali.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const avatarEl = document.getElementById('sidebarUserAvatar');
+            const nameEl = document.getElementById('sidebarUserName');
+            nameEl.textContent = adminNama;
+
+            if (adminPhoto && adminPhoto !== 'null' && adminPhoto !== '') {
+                avatarEl.innerHTML = `<img src="${adminPhoto}" alt="Foto ${adminNama}">`;
+            } else {
+                avatarEl.innerHTML = `<span>${adminInitial}</span>`;
+            }
+
+            document.querySelector('.logout-btn').addEventListener('click', () => sessionStorage.clear());
+        }
+
+        async function loadData() {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '<tr><td colspan="18" style="text-align:center;">Memuat data...</td></tr>';
+
+            try {
+                const { data, error } = await _supabase
+                    .from('pengundurandiri')
+                    .select('*')
+                    .order('id_pengundurandiri', { ascending: false });
+
+                if (error) throw error;
+
+                allData = data || [];
+                renderTable(allData);
+            } catch (error) {
+                console.error('Error loading data:', error);
+                tableBody.innerHTML = '<tr><td colspan="18" style="text-align:center;color:red;">Gagal memuat data</td></tr>';
+            }
+        }
+
+        function renderTable(data) {
+            const tableBody = document.getElementById('tableBody');
+            
+            if (!data || data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="18" style="text-align:center;">Belum ada data pengunduran diri.</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = data.map(item => `
+                <tr>
+                    <td>${item.id_pengundurandiri || '-'}</td>
+                    <td>${item.tempat || '-'}</td>
+                    <td>${item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID') : '-'}</td>
+                    <td>${item.nama_ayah || '-'}</td>
+                    <td>${item.status_hubungan || '-'}</td>
+                    <td>${item.pekerjaan || '-'}</td>
+                    <td>${item.alamat_ayah || '-'}</td>
+                    <td>${item.tlp_ayah || '-'}</td>
+                    <td>${item.nama_siswa || '-'}</td>
+                    <td>${item.nisn || '-'}</td>
+                    <td>${item.tempat_lahir || '-'}</td>
+                    <td>${item.tanggal_lahir ? new Date(item.tanggal_lahir).toLocaleDateString('id-ID') : '-'}</td>
+                    <td>${item.kelas || '-'}</td>
+                    <td>${item.jenis_kelamin === 'L' ? 'Laki-laki' : item.jenis_kelamin === 'P' ? 'Perempuan' : '-'}</td>
+                    <td>${item.alamat_siswa || '-'}</td>
+                    <td>${item.nama_ibu || '-'}</td>
+                    <td>${item.alasan || '-'}</td>
+                    <td>
+                        ${item.file_upload ? `<a href="${item.file_upload}" target="_blank" style="color: var(--primary); text-decoration: none;"><i class="fas fa-file-pdf"></i> Lihat</a>` : '-'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const term = e.target.value.toLowerCase();
+            const filtered = allData.filter(item => 
+                (item.nama_siswa && item.nama_siswa.toLowerCase().includes(term)) ||
+                (item.nisn && item.nisn.toString().includes(term)) ||
+                (item.id_pengundurandiri && item.id_pengundurandiri.toLowerCase().includes(term))
+            );
+            renderTable(filtered);
+        });
+
+        document.getElementById('exportBtn').addEventListener('click', function() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4'); // Landscape
+            
+            doc.setFontSize(14);
+            doc.text('Laporan Data Pengunduran Diri Siswa', 14, 15);
+            doc.setFontSize(10);
+            doc.text(`Dicetak pada: ${new Date().toLocaleDateString('id-ID')}`, 14, 22);
+
+            const headers = [['ID', 'Nama Siswa', 'NISN', 'Kelas', 'Tgl Pengunduran', 'Alasan', 'Nama Ortu']];
+            const body = allData.map(item => [
+                item.id_pengundurandiri,
+                item.nama_siswa,
+                item.nisn,
+                item.kelas,
+                item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID') : '-',
+                item.alasan,
+                item.nama_ayah
+            ]);
+
+            doc.autoTable({
+                head: headers,
+                body: body,
+                startY: 30,
+                theme: 'grid',
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [67, 97, 238] }
+            });
+
+            doc.save('laporan_pengunduran_diri_cabdin.pdf');
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar();
+            initUserProfile();
+            loadData();
+        });
+    </script>
+</body>
+</html>

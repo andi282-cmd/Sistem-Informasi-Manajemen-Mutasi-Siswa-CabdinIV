@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Mutasi Siswa | SISTEM INFORMASI MANAJEMEN MUTASI SISWA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #7209b7;
+            --accent: #f72585;
+            --success: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --border-radius: 10px;
+            --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.2rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            font-size: 2.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 50%;
+        }
+
+        .logo-text h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        .logo-text p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Dashboard Content */
+        .dashboard {
+            padding: 30px 0 50px;
+            flex-grow: 1;
+        }
+
+        /* Hamburger Menu */
+        .hamburger-menu {
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100%;
+            background: var(--dark);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            z-index: 1002;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 1.5rem;            
+            background: #1a1a1a;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header h3 {
+            font-size: 1.2rem;
+            margin: 0;
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: var(--transition);
+        }
+
+        .close-sidebar:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 15px 0;
+            flex-grow: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 14px 24px;            
+            color: var(--light-gray);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            position: relative;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-menu li a:hover, .sidebar-menu li.active > a {
+            background-color: #FFD700;
+            color: var(--dark);
+            border-left-color: #FFD700;
+            transform: translateX(5px);
+        }
+
+        .sidebar-menu li a i {
+            width: 30px;
+            font-size: 1.1rem;
+            color: #adb5bd;
+            transition: var(--transition);
+            margin-right: 10px;
+        }
+
+        .sidebar-menu li a:hover i, .sidebar-menu li.active > a i {
+            color: var(--dark);
+        }
+
+        .sidebar-menu li.active > .sidebar-dropdown-toggle {
+            background-color: rgba(255, 215, 0, 0.1);
+            color: #FFD700;
+            border-left-color: #FFD700;
+        }
+
+        .sidebar-dropdown-toggle .dropdown-icon {
+            margin-left: auto;
+            transition: transform 0.3s ease;
+            font-size: 0.8rem;
+        }
+
+        .sidebar-menu li.active > .sidebar-dropdown-toggle .dropdown-icon {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-submenu {
+            list-style: none;
+            padding-left: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .sidebar-submenu li a {
+            padding-left: 74px;
+            font-size: 0.9rem;
+            font-weight: 400;
+        }
+
+        .sidebar-submenu li a:hover {
+            background-color: #FFD700;
+            color: var(--dark);
+        }
+
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 20px 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-user-profile .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .sidebar-user-info {
+            flex-grow: 1;
+            line-height: 1.3;
+            overflow: hidden;
+        }
+
+        .sidebar-user-info .user-name {
+            font-weight: 600;
+            color: white;
+            display: block;
+            white-space: nowrap;
+        }
+
+        .sidebar-user-profile .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .logout-btn {
+            font-size: 1.3rem;
+            color: var(--light-gray);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .logout-btn:hover {
+            color: var(--accent);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: white;
+            padding: 25px 0;
+            margin-top: 40px;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .footer-logo i {
+            font-size: 1.8rem;
+            color: var(--success);
+        }
+
+        .copyright {
+            color: var(--light-gray);
+            font-size: 0.9rem;
+        }
+
+        .footer-text {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .footer-agency {
+            font-size: 0.85rem;
+            color: var(--light-gray);
+            margin-top: 5px;
+            line-height: 1.4;
+            font-weight: 300;
+        }
+
+        .footer-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 15px;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 12px;
+        }
+
+        .social-icon {
+            width: 38px;
+            height: 38px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .social-icon:hover {
+            background: var(--primary);
+            transform: translateY(-3px);
+            color: white;
+        }
+
+        /* Data Section & Filters */
+        .data-section {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--box-shadow);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .section-header h3 {
+            font-size: 1.2rem;
+            color: var(--dark);
+        }
+
+        .filter-container {
+            background: white;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--gray);
+        }
+
+        .filter-select, .filter-input {
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            outline: none;
+            font-family: 'Poppins', sans-serif;
+            width: 100%;
+        }
+
+        /* Tabs */
+        .tabs-nav { display: flex; border-bottom: 2px solid var(--light-gray); margin-bottom: 25px; overflow-x: auto; }
+        .tab-btn {
+            padding: 10px 20px; background: none; border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 0.95rem; font-weight: 500; color: var(--gray);
+            cursor: pointer; transition: all 0.3s ease; white-space: nowrap;
+        }
+        .tab-btn:hover { color: var(--primary); background-color: rgba(67, 97, 238, 0.05); }
+        .tab-btn.active {
+            color: var(--primary); border-bottom-color: var(--primary);
+        }
+        .tab-pane { display: none; animation: fadeIn 0.3s ease; }
+        .tab-pane.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Table */
+        .table-responsive { overflow-x: auto; }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { padding: 15px; text-align: left; border-bottom: 1px solid var(--light-gray); }
+        .table th { font-weight: 600; color: var(--gray); font-size: 0.9rem; background-color: #f8f9fa; }
+        .table td { font-size: 0.95rem; color: var(--dark); }
+        
+        .btn-touch {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; border: none; border-radius: 50%; width: 40px; height: 40px;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+            transition: all 0.3s ease; box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .btn-touch:hover { transform: scale(1.1); }
+        
+        .btn-export { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: var(--transition); height: 42px; margin-top: auto; }
+        .btn-export:hover { background: #d90467; }
+
+        @media (max-width: 768px) {
+            .header-content, .footer-content { flex-direction: column; gap: 20px; text-align: center; }
+            .footer-right, .footer-logo { align-items: center; }
+            .filter-container { flex-direction: column; align-items: stretch; }
+            .btn-export { width: 100%; justify-content: center; }
+        }
+
+        /* Stats Cards */
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: var(--transition);
+            border-left: 5px solid transparent;
+        }
+
+        .stat-card:hover { transform: translateY(-5px); }
+        .stat-card.primary { border-left-color: var(--primary); }
+        .stat-card.success { border-left-color: #28a745; }
+        .stat-card.danger { border-left-color: var(--accent); }
+
+        .stat-card .stat-icon {
+            width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0;
+        }
+        .stat-card.primary .stat-icon { background: rgba(67, 97, 238, 0.1); color: var(--primary); }
+        .stat-card.success .stat-icon { background: rgba(40, 167, 69, 0.1); color: #28a745; }
+        .stat-card.danger .stat-icon { background: rgba(247, 37, 133, 0.1); color: var(--accent); }
+
+        .stat-card .stat-info h3 { font-size: 1.8rem; margin-bottom: 5px; line-height: 1; color: var(--dark); }
+        .stat-card .stat-info p { color: var(--gray); font-size: 0.9rem; margin: 0; }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); z-index: 2000;
+            display: none; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        
+        .modal-content {
+            background: white; width: 90%; max-width: 900px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 15px 50px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column;
+            max-height: 90vh;
+            transform: translateY(-20px); transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+
+        .modal-header {
+            padding: 15px 25px; border-bottom: 1px solid var(--light-gray);
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--primary); color: white;
+            border-radius: var(--border-radius) var(--border-radius) 0 0;
+        }
+        .modal-close { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; }
+        
+        .modal-body { padding: 25px; overflow-y: auto; }
+        .modal-footer {
+            padding: 15px 25px; border-top: 1px solid var(--light-gray);
+            display: flex; justify-content: flex-end; gap: 10px;
+            background: #f8f9fa; border-radius: 0 0 var(--border-radius) var(--border-radius);
+        }
+
+        /* Forms inside Modal */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 0.9rem; color: var(--dark); }
+        .form-control {
+            width: 100%; padding: 10px 12px; border: 1px solid #ced4da;
+            border-radius: 6px; font-family: inherit; font-size: 0.95rem;
+            background-color: #e9ecef; /* Readonly style */
+        }
+        .form-control:focus { outline: none; border-color: var(--primary); }
+        
+        .section-title {
+            font-size: 1rem; color: var(--primary); margin-bottom: 15px;
+            border-bottom: 1px solid #eee; padding-bottom: 5px; margin-top: 10px;
+        }
+
+        .file-link {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px; background: #f8f9fa; border: 1px solid #dee2e6;
+            border-radius: 6px; margin-bottom: 10px;
+        }
+        .file-link a {
+            text-decoration: none; color: var(--primary); font-weight: 500; font-size: 0.9rem;
+        }
+        .file-link a:hover { text-decoration: underline; }
+        .file-link i { font-size: 1.2rem; color: var(--secondary); }
+        .no-file { color: var(--gray); font-style: italic; font-size: 0.9rem; }
+        
+        .btn-secondary { background-color: var(--gray); color: white; border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer; }
+        .btn-secondary:hover { background-color: #5a6268; }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+     <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>Menu Utama</h3>
+            <button class="close-sidebar" id="closeSidebar">&times;</button>
+        </div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="dashboardcabdin.html">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="sidebar-dropdown-toggle">
+                    <i class="fas fa-cogs"></i>
+                    <span>Pengaturan Aplikasi</span>
+                    <i class="fas fa-chevron-down dropdown-icon"></i>
+                </a>
+                <ul class="sidebar-submenu">
+                    <li><a href="profilcabdin.html"><i class="fas fa-university"></i> Identitas Lembaga</a></li>
+                    <li><a href="admincabdin.html"><i class="fas fa-user-shield"></i> Admin Cabdin</a></li>
+                    <li><a href="adminsekolah.html"><i class="fas fa-user-cog"></i> Admin Sekolah</a></li>
+                    <li><a href="uploadtemplate.html"><i class="fas fa-file-upload"></i> Upload Template Dokumen Mutasi</a></li>
+                   
+                </ul>
+            </li>
+            <li>
+                <a href="datasekolah.html">
+                    <i class="fas fa-school"></i>
+                    <span>Data Sekolah</span>
+                </a>
+            </li>
+            <li>
+                <a href="formasicabdin.html">
+                    <i class="fas fa-child"></i>
+                    <span>Formasi Rombel</span>
+                </a>
+            </li>
+            <li>
+                <a href="mutasicabdin.html">
+                    <i class="fas fa-file-import"></i>
+                    <span>Pengajuan Mutasi</span>
+                </a>
+            </li>
+            <li>
+                <a href="riwayatmutasicabdin.html">
+                    <i class="fas fa-history"></i>
+                    <span>Riwayat Mutasi Siswa</span>
+                </a>
+            </li>
+            <li>
+                <a href="pengundurandiricabdin.html">
+                    <i class="fas fa-user-times"></i>
+                    <span>Pengunduran Diri Siswa</span>
+                </a>
+            </li>
+            <li>
+                <a href="backup.html">
+                    <i class="fas fa-database"></i>
+                    <span>Backup & Reset</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="sidebar-user-profile">
+                <div class="user-avatar" id="sidebarUserAvatar">
+                </div>
+                <div class="sidebar-user-info">
+                    <span class="user-name" id="sidebarUserName">Admin</span>
+                </div>
+                <a href="index.html" class="logout-btn" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div class="hamburger-menu" id="hamburgerMenu"><i class="fas fa-bars"></i></div>
+                    <div class="logo">
+                        <div class="logo-icon"><img src="logo.png" alt="Logo" style="height:48px;width:48px;object-fit:contain;display:block;border-radius:50%;" /></div>
+                        <div class="logo-text">
+                            <h1>SISTEM INFORMASI MANAJEMEN MUTASI SISWA</h1>
+                            <p>Cabang Dinas Wilayah IV - Bangka Barat - Provinsi Kepulauan Bangka Belitung</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dashboard">
+        <div class="container">
+            <div class="page-header" style="margin-bottom: 25px;">
+                <h2 style="color: var(--primary); font-size: 1.8rem; font-weight: 600;">Riwayat Mutasi Siswa Cabang Dinas Wilayah IV-Bangka Barat</h2>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="dashboard-stats">
+                <div class="stat-card primary">
+                    <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+                    <div class="stat-info">
+                        <h3 id="totalPengajuan">0</h3>
+                        <p>Total Pengajuan Mutasi</p>
+                    </div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-info">
+                        <h3 id="totalDisetujui">0</h3>
+                        <p>Total Mutasi Di Setujui</p>
+                    </div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+                    <div class="stat-info">
+                        <h3 id="totalDitolak">0</h3>
+                        <p>Total Mutasi Ditolak</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="filter-container">
+                <div class="filter-group">
+                    <label for="filterSekolah">Nama Sekolah</label>
+                    <select id="filterSekolah" class="filter-select">
+                        <option value="">Semua Sekolah</option>
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterTahun">Tahun</label>
+                    <select id="filterTahun" class="filter-select">
+                        <option value="">Semua Tahun</option>
+                        <option value="2023-2024">2023-2024</option>
+                        <option value="2024-2025">2024-2025</option>
+                        <option value="2025-2026">2025-2026</option>
+                        <option value="2026-2027">2026-2027</option>
+                        <option value="2027-2028">2027-2028</option>
+                        <option value="2028-2029">2028-2029</option>
+                        <option value="2029-2030">2029-2030</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterStatusSekolah">Status Sekolah</label>
+                    <select id="filterStatusSekolah" class="filter-select">
+                        <option value="">Semua Status</option>
+                        <option value="Negeri">Negeri</option>
+                        <option value="Swasta">Swasta</option>
+                    </select>
+                </div>
+                <button class="btn-export" id="exportPdfBtn"><i class="fas fa-file-pdf"></i> Export PDF</button>
+            </div>
+
+            <!-- Riwayat Mutasi Section -->
+            <div class="data-section">
+                <div class="tabs-nav">
+                    <button class="tab-btn active" onclick="switchHistoryTab(this, 'tab-disetujui')">Pengajuan Disetujui</button>
+                    <button class="tab-btn" onclick="switchHistoryTab(this, 'tab-ditolak')">Pengajuan Ditolak</button>
+                </div>
+
+                <div class="tab-pane active" id="tab-disetujui">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Id Mutasi</th>
+                                    <th>Sekolah Asal</th>
+                                    <th>Sekolah Tujuan</th>
+                                    <th>Tahun Pelajaran</th>
+                                    <th>Status Sekolah</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="disetujuiTableBody">
+                                <tr><td colspan="8" style="text-align: center; padding: 20px;">Memuat data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane" id="tab-ditolak">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Id Mutasi</th>
+                                    <th>Sekolah Asal</th>
+                                    <th>Sekolah Tujuan</th>
+                                    <th>Tahun Pelajaran</th>
+                                    <th>Status Sekolah</th>
+                                    <th>Catatan Penolakan</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ditolakTableBody">
+                                <tr><td colspan="8" style="text-align: center; padding: 20px;">Memuat data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Detail Mutasi -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="font-size: 1.2rem; margin:0;">Detail Riwayat Mutasi</h3>
+                <button class="modal-close" id="closeDetailModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom: 20px; padding: 10px; background: #eef2ff; border-radius: 8px; border-left: 4px solid var(--primary);">
+                    <span style="font-weight: bold;">ID Mutasi: </span>
+                    <span id="detailIdMutasi" style="color: var(--primary); font-family: monospace; font-size: 1.1rem;">-</span>
+                </div>
+
+                <!-- Tabs Navigation -->
+                <div class="tabs-nav">
+                    <button class="tab-btn active" data-tab="tab-tujuan">Sekolah Tujuan</button>
+                    <button class="tab-btn" data-tab="tab-siswa">Data Siswa</button>
+                    <button class="tab-btn" data-tab="tab-ortu">Orang Tua/Wali</button>
+                    <button class="tab-btn" data-tab="tab-asal">Sekolah Asal</button>
+                    <button class="tab-btn" data-tab="tab-dokumen">Dokumen</button>
+                </div>
+
+                <!-- Tab Content -->
+                <div class="tab-pane active" id="tab-tujuan">
+                    <div class="form-grid">
+                        <div class="form-group"><label class="form-label">Nama Sekolah</label><input type="text" class="form-control" id="d_tujuanNama" readonly></div>
+                        <div class="form-group"><label class="form-label">NPSN</label><input type="text" class="form-control" id="d_tujuanNpsn" readonly></div>
+                        <div class="form-group"><label class="form-label">Status</label><input type="text" class="form-control" id="d_tujuanStatus" readonly></div>
+                        <div class="form-group"><label class="form-label">Kepala Sekolah</label><input type="text" class="form-control" id="d_tujuanKepsek" readonly></div>
+                        <div class="form-group"><label class="form-label">NIP</label><input type="text" class="form-control" id="d_tujuanNip" readonly></div>
+                    </div>
+                </div>
+
+                <div class="tab-pane" id="tab-siswa">
+                    <div class="form-grid">
+                        <div class="form-group"><label class="form-label">Nama Lengkap</label><input type="text" class="form-control" id="d_namaSiswa" readonly></div>
+                        <div class="form-group"><label class="form-label">NISN</label><input type="text" class="form-control" id="d_nisn" readonly></div>
+                        <div class="form-group"><label class="form-label">NIS</label><input type="text" class="form-control" id="d_nis" readonly></div>
+                        <div class="form-group"><label class="form-label">NIK</label><input type="text" class="form-control" id="d_nik" readonly></div>
+                        <div class="form-group"><label class="form-label">Tempat Lahir</label><input type="text" class="form-control" id="d_tempatLahir" readonly></div>
+                        <div class="form-group"><label class="form-label">Tanggal Lahir</label><input type="text" class="form-control" id="d_tanggalLahir" readonly></div>
+                        <div class="form-group"><label class="form-label">Jenis Kelamin</label><input type="text" class="form-control" id="d_jk" readonly></div>
+                        <div class="form-group"><label class="form-label">Agama</label><input type="text" class="form-control" id="d_agama" readonly></div>
+                        <div class="form-group" style="grid-column: 1/-1;"><label class="form-label">Alamat</label><textarea class="form-control" id="d_alamatSiswa" rows="2" readonly></textarea></div>
+                    </div>
+                </div>
+
+                <div class="tab-pane" id="tab-ortu">
+                    <h4 class="section-title">Data Ayah</h4>
+                    <div class="form-grid">
+                        <div class="form-group"><label class="form-label">Nama Ayah</label><input type="text" class="form-control" id="d_namaAyah" readonly></div>
+                        <div class="form-group"><label class="form-label">NIK</label><input type="text" class="form-control" id="d_nikAyah" readonly></div>
+                        <div class="form-group"><label class="form-label">Pekerjaan</label><input type="text" class="form-control" id="d_jobAyah" readonly></div>
+                        <div class="form-group"><label class="form-label">Telepon</label><input type="text" class="form-control" id="d_tlpAyah" readonly></div>
+                        <div class="form-group" style="grid-column: 1/-1;"><label class="form-label">Alamat</label><textarea class="form-control" id="d_alamatAyah" rows="2" readonly></textarea></div>
+                    </div>
+                    
+                    <h4 class="section-title">Data Ibu</h4>
+                    <div class="form-grid">
+                        <div class="form-group"><label class="form-label">Nama Ibu</label><input type="text" class="form-control" id="d_namaIbu" readonly></div>
+                        <div class="form-group"><label class="form-label">NIK</label><input type="text" class="form-control" id="d_nikIbu" readonly></div>
+                        <div class="form-group"><label class="form-label">Pekerjaan</label><input type="text" class="form-control" id="d_jobIbu" readonly></div>
+                        <div class="form-group"><label class="form-label">Telepon</label><input type="text" class="form-control" id="d_tlpIbu" readonly></div>
+                        <div class="form-group" style="grid-column: 1/-1;"><label class="form-label">Alamat</label><textarea class="form-control" id="d_alamatIbu" rows="2" readonly></textarea></div>
+                    </div>
+                </div>
+
+                <div class="tab-pane" id="tab-asal">
+                    <div class="form-grid">
+                        <div class="form-group"><label class="form-label">Nama Sekolah</label><input type="text" class="form-control" id="d_asalNama" readonly></div>
+                        <div class="form-group"><label class="form-label">NPSN</label><input type="text" class="form-control" id="d_asalNpsn" readonly></div>
+                        <div class="form-group"><label class="form-label">Status</label><input type="text" class="form-control" id="d_asalStatus" readonly></div>
+                        <div class="form-group"><label class="form-label">Kepala Sekolah</label><input type="text" class="form-control" id="d_asalKepsek" readonly></div>
+                        <div class="form-group"><label class="form-label">Telepon</label><input type="text" class="form-control" id="d_asalTlp" readonly></div>
+                        <div class="form-group"><label class="form-label">Email</label><input type="text" class="form-control" id="d_asalEmail" readonly></div>
+                        <div class="form-group" style="grid-column: 1/-1;"><label class="form-label">Alamat</label><textarea class="form-control" id="d_asalAlamat" rows="2" readonly></textarea></div>
+                    </div>
+                </div>
+
+                <div class="tab-pane" id="tab-dokumen">
+                    <div class="form-grid">
+                        <div class="form-group"><label class="form-label">1. Permohonan Mutasi</label><div id="link_permohonan"></div></div>
+                        <div class="form-group"><label class="form-label">2. Surat Keterangan Formasi</label><div id="link_formasi"></div></div>
+                        <div class="form-group"><label class="form-label">3. Pernyataan Pengunduran Diri</label><div id="link_pengunduran"></div></div>
+                        <div class="form-group"><label class="form-label">4. Surat Keterangan Pindah</label><div id="link_pindah"></div></div>
+                        <div class="form-group"><label class="form-label">5. Rapor</label><div id="link_rapor"></div></div>
+                        <div class="form-group"><label class="form-label">6. Ijazah SMP</label><div id="link_ijazah"></div></div>
+                        <div class="form-group"><label class="form-label">7. Akta Kelahiran</label><div id="link_akta"></div></div>
+                        <div class="form-group"><label class="form-label">8. Akreditasi Sekolah Tujuan</label><div id="link_akreditasi_tujuan"></div></div>
+                        <div class="form-group"><label class="form-label">9. NISN</label><div id="link_nisn"></div></div>
+                        <div class="form-group"><label class="form-label">10. Akreditasi Sekolah Asal</label><div id="link_akreditasi_asal"></div></div>
+                        <div class="form-group"><label class="form-label">11. NPSN</label><div id="link_npsn"></div></div>
+                        <div class="form-group"><label class="form-label">12. Kartu Keluarga</label><div id="link_kk"></div></div>
+                        <div class="form-group"><label class="form-label">13. Izin Operasional (Swasta)</label><div id="link_izin"></div></div>
+                        <div class="form-group"><label class="form-label">14. Rekomendasi Cabdin</label><div id="link_rekom"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="closeModalBtn">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <i class="fas fa-graduation-cap"></i>
+                    <div class="footer-text">
+                        <h3>Sistem Informasi Manajemen Mutasi Siswa</h3>
+                        <p class="footer-agency">Cabang Dinas Wilayah IV Bangka Barat<br>Provinsi Kepulauan Bangka Belitung</p>
+                    </div>
+                </div>
+                <div class="footer-right">
+                    <div class="social-links">
+                        <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                    <div class="copyright"><p>&copy;Kenji Studio Develover.</p></div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const supabaseUrl = 'https://kbycumhmrnfrsillkqbz.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtieWN1bWhtcm5mcnNpbGxrcWJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1ODQxNjIsImV4cCI6MjA4NTE2MDE2Mn0.-gbbN9cpdfsTTUyQ2Q2znF9KXj-KjOzCqlnSEc-wEYE';
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        let allApproved = [];
+        let allRejected = [];
+
+        function initSidebar() {
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+            const sidebar = document.getElementById('sidebar');
+            const closeSidebarBtn = document.getElementById('closeSidebar');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const dropdownToggles = document.querySelectorAll('.sidebar-dropdown-toggle');
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('active');
+                sidebarOverlay.classList.toggle('active');
+            }
+
+            hamburgerMenu.addEventListener('click', toggleSidebar);
+            closeSidebarBtn.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            dropdownToggles.forEach(toggle => {
+                toggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const parentLi = this.parentElement;
+                    const submenu = this.nextElementSibling;
+                    parentLi.classList.toggle('active');
+                    if (submenu.style.maxHeight) submenu.style.maxHeight = null;
+                    else submenu.style.maxHeight = submenu.scrollHeight + "px";
+                });
+            });
+        }
+
+        function initUserProfile() {
+            const adminNama = sessionStorage.getItem('adminNama');
+            const adminPhoto = sessionStorage.getItem('adminPhoto');
+            const adminInitial = sessionStorage.getItem('adminInitial');
+
+            if (!adminNama) {
+                alert('Sesi Anda telah berakhir atau Anda belum login. Silakan login kembali.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const avatarEl = document.getElementById('sidebarUserAvatar');
+            const nameEl = document.getElementById('sidebarUserName');
+            nameEl.textContent = adminNama;
+
+            if (adminPhoto && adminPhoto !== 'null' && adminPhoto !== '') {
+                avatarEl.innerHTML = `<img src="${adminPhoto}" alt="Foto ${adminNama}">`;
+            } else {
+                avatarEl.innerHTML = `<span>${adminInitial}</span>`;
+            }
+
+            document.querySelector('.logout-btn').addEventListener('click', () => sessionStorage.clear());
+        }
+
+        window.switchHistoryTab = function(btn, targetId) {
+            const parent = btn.closest('.data-section');
+            parent.querySelectorAll('.tabs-nav .tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            parent.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            parent.querySelector('#' + targetId).classList.add('active');
+        }
+
+        async function fetchData() {
+            try {
+                // Fetch Approved
+                const { data: approved, error: errApp } = await _supabase.from('mutasidisetujui').select('*').order('id_mutasi', { ascending: false });
+                if (errApp) throw errApp;
+                allApproved = approved || [];
+
+                // Fetch Rejected
+                const { data: rejected, error: errRej } = await _supabase.from('mutasiditolak').select('*').order('id_mutasi', { ascending: false });
+                if (errRej) throw errRej;
+                allRejected = rejected || [];
+
+                // Update Stats
+                const totalApp = allApproved.length;
+                const totalRej = allRejected.length;
+                document.getElementById('totalDisetujui').textContent = totalApp;
+                document.getElementById('totalDitolak').textContent = totalRej;
+                document.getElementById('totalPengajuan').textContent = totalApp + totalRej;
+
+                populateSchoolFilter();
+                filterData(); // Initial render
+
+            } catch (err) {
+                console.error('Error fetching data:', err);
+                document.getElementById('disetujuiTableBody').innerHTML = `<tr><td colspan="8" style="text-align:center;color:red;">Error: ${err.message}</td></tr>`;
+                document.getElementById('ditolakTableBody').innerHTML = `<tr><td colspan="8" style="text-align:center;color:red;">Error: ${err.message}</td></tr>`;
+            }
+        }
+
+        function populateSchoolFilter() {
+            const filterSekolah = document.getElementById('filterSekolah');
+            const schools = new Set([
+                ...allApproved.map(i => i.sekolah_asal),
+                ...allApproved.map(i => i.sekolah_tujuan),
+                ...allRejected.map(i => i.sekolah_asal),
+                ...allRejected.map(i => i.sekolah_tujuan)
+            ]);
+            
+            schools.forEach(s => {
+                if (s) {
+                    const opt = document.createElement('option');
+                    opt.value = s;
+                    opt.textContent = s;
+                    filterSekolah.appendChild(opt);
+                }
+            });
+        }
+
+        function filterData() {
+            const sekolahVal = document.getElementById('filterSekolah').value;
+            const tahunVal = document.getElementById('filterTahun').value;
+            const statusSekolahVal = document.getElementById('filterStatusSekolah').value;
+
+            const filterFn = (item) => {
+                const matchSekolah = sekolahVal === '' || item.sekolah_asal === sekolahVal || item.sekolah_tujuan === sekolahVal;
+                
+                let matchTahun = true;
+                if (tahunVal !== '') {
+                    if (item.created_at) {
+                        const date = new Date(item.created_at);
+                        const year = date.getFullYear();
+                        const month = date.getMonth(); // 0-11
+                        // Tahun ajaran baru biasanya dimulai bulan Juli (Bulan ke-6 di JS)
+                        const startYear = (month >= 6) ? year : year - 1;
+                        const academicYear = `${startYear}-${startYear + 1}`;
+                        matchTahun = academicYear === tahunVal;
+                    } else {
+                        matchTahun = false;
+                    }
+                }
+
+                const matchStatusSekolah = statusSekolahVal === '' || item.status_asal === statusSekolahVal;
+
+                return matchSekolah && matchTahun && matchStatusSekolah;
+            };
+
+            const filteredApproved = allApproved.filter(filterFn);
+            const filteredRejected = allRejected.filter(filterFn);
+
+            renderTable('disetujuiTableBody', filteredApproved, 'Disetujui');
+            renderTable('ditolakTableBody', filteredRejected, 'Ditolak');
+        }
+
+        function renderTable(tbodyId, data, type) {
+            const tbody = document.getElementById(tbodyId);
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">Tidak ada data pengajuan ${type}</td></tr>`;
+                return;
+            }
+
+            data.forEach((item, index) => {
+                const status = item.status_mutasi || type;
+                const badgeColor = type === 'Disetujui' ? '#155724' : '#721c24';
+                const badgeBg = type === 'Disetujui' ? '#d4edda' : '#f8d7da';
+                const extraCol = type === 'Disetujui' ? `<span style="padding:5px 10px;border-radius:20px;font-size:0.85rem;background:${badgeBg};color:${badgeColor}">${status}</span>` : (item.catatancabdin || '-');
+
+                let academicYear = '-';
+                if (item.created_at) {
+                    const date = new Date(item.created_at);
+                    const year = date.getFullYear();
+                    const month = date.getMonth();
+                    const startYear = (month >= 6) ? year : year - 1;
+                    academicYear = `${startYear}-${startYear + 1}`;
+                }
+
+                const row = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${item.id_mutasi}</td>
+                        <td>${item.sekolah_asal || '-'}</td>
+                        <td>${item.sekolah_tujuan || '-'}</td>
+                        <td>${academicYear}</td>
+                        <td>${item.status_asal || '-'}</td>
+                        <td>${extraCol}</td>
+                        <td>
+                            <button class="btn-touch" title="Lihat Detail" onclick="openMutasiDetail('${item.id_mutasi}')">
+                                <i class="fas fa-hand-pointer"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        window.openMutasiDetail = function(idMutasi) {
+            // Cari data di array yang sudah diload
+            const data = allApproved.find(x => x.id_mutasi === idMutasi) || allRejected.find(x => x.id_mutasi === idMutasi);
+            
+            if (!data) {
+                alert('Data mutasi tidak ditemukan.');
+                return;
+            }
+
+            const modal = document.getElementById('detailModal');
+
+            // ID
+            document.getElementById('detailIdMutasi').textContent = data.id_mutasi;
+
+            // Tujuan
+            document.getElementById('d_tujuanNama').value = data.sekolah_tujuan || '-';
+            document.getElementById('d_tujuanNpsn').value = data.npsn_tujuan || '-';
+            document.getElementById('d_tujuanStatus').value = data.status_tujuan || '-';
+            document.getElementById('d_tujuanKepsek').value = data.kepsek_tujuan || '-';
+            document.getElementById('d_tujuanNip').value = data.nip_tujuan || '-';
+
+            // Siswa
+            document.getElementById('d_namaSiswa').value = data.nama_siswa || '-';
+            document.getElementById('d_nisn').value = data.nisn || '-';
+            document.getElementById('d_nis').value = data.nis || '-';
+            document.getElementById('d_nik').value = data.nik_siswa || '-';
+            document.getElementById('d_tempatLahir').value = data.tempat_lahir || '-';
+            document.getElementById('d_tanggalLahir').value = data.tanggal_lahir || '-';
+            document.getElementById('d_jk').value = data.jenis_kelamin === 'L' ? 'Laki-laki' : (data.jenis_kelamin === 'P' ? 'Perempuan' : '-');
+            document.getElementById('d_agama').value = data.agama || '-';
+            document.getElementById('d_alamatSiswa').value = data.alamat_siswa || '-';
+
+            // Ortu
+            document.getElementById('d_namaAyah').value = data.nama_ayah || '-';
+            document.getElementById('d_nikAyah').value = data.nik_ayah || '-';
+            document.getElementById('d_jobAyah').value = data.pekerjaan_ayah || '-';
+            document.getElementById('d_tlpAyah').value = data.tlp_ayah || '-';
+            document.getElementById('d_alamatAyah').value = data.alamat_ayah || '-';
+            document.getElementById('d_namaIbu').value = data.nama_ibu || '-';
+            document.getElementById('d_nikIbu').value = data.nik_ibu || '-';
+            document.getElementById('d_jobIbu').value = data.pekerjaan_ibu || '-';
+            document.getElementById('d_tlpIbu').value = data.tlp_ibu || '-';
+            document.getElementById('d_alamatIbu').value = data.alamat_ibu || '-';
+
+            // Asal
+            document.getElementById('d_asalNama').value = data.sekolah_asal || '-';
+            document.getElementById('d_asalNpsn').value = data.npsn_asal || '-';
+            document.getElementById('d_asalStatus').value = data.status_asal || '-';
+            document.getElementById('d_asalKepsek').value = data.kepsek_asal || '-';
+            document.getElementById('d_asalTlp').value = data.tlp_asal || '-';
+            document.getElementById('d_asalEmail').value = data.email || '-';
+            document.getElementById('d_asalAlamat').value = data.alamat_asal || '-';
+
+            // Dokumen Helper
+            const setFile = (id, url) => {
+                const el = document.getElementById(id);
+                if (url) {
+                    el.innerHTML = `<div class="file-link"><i class="fas fa-file-pdf"></i><a href="${url}" target="_blank">Lihat Dokumen</a></div>`;
+                } else {
+                    el.innerHTML = `<span class="no-file">Tidak ada dokumen</span>`;
+                }
+            };
+
+            setFile('link_permohonan', data.permohonan_mutasi);
+            setFile('link_formasi', data.keterangan_formasi);
+            setFile('link_pengunduran', data.pengunduran_diri);
+            setFile('link_pindah', data.surat_pindah);
+            setFile('link_rapor', data.rapor);
+            setFile('link_ijazah', data.ijazah_smp);
+            setFile('link_akta', data.akta_kelahiran);
+            setFile('link_akreditasi_tujuan', data.sertifikat_akreditasi_tujuan);
+            setFile('link_nisn', data.photocopy_nisn);
+            setFile('link_akreditasi_asal', data.sertifikat_akreditasi_asal);
+            setFile('link_npsn', data.photocopy_npsn_asal);
+            setFile('link_kk', data.kartu_keluarga);
+            setFile('link_izin', data.izin_operasional);
+            setFile('link_rekom', data.surat_rekom_cabdin);
+
+            // Show Modal
+            modal.classList.add('active');
+            
+            // Reset Tabs to first one
+            const tabBtns = modal.querySelectorAll('.tab-btn');
+            const tabPanes = modal.querySelectorAll('.tab-pane');
+            tabBtns.forEach(b => b.classList.remove('active'));
+            tabPanes.forEach(p => p.classList.remove('active'));
+            modal.querySelector('.tab-btn[data-tab="tab-tujuan"]').classList.add('active');
+            document.getElementById('tab-tujuan').classList.add('active');
+        };
+
+        document.getElementById('filterSekolah').addEventListener('change', filterData);
+        document.getElementById('filterTahun').addEventListener('change', filterData);
+        document.getElementById('filterStatusSekolah').addEventListener('change', filterData);
+
+        document.getElementById('exportPdfBtn').addEventListener('click', async function() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Ambil nilai filter saat ini
+            const sekolahVal = document.getElementById('filterSekolah').value;
+            const tahunVal = document.getElementById('filterTahun').value;
+            const statusSekolahVal = document.getElementById('filterStatusSekolah').value;
+
+            const filterFn = (item) => {
+                const matchSekolah = sekolahVal === '' || item.sekolah_asal === sekolahVal || item.sekolah_tujuan === sekolahVal;
+                let matchTahun = true;
+                if (tahunVal !== '') {
+                    if (item.created_at) {
+                        const date = new Date(item.created_at);
+                        const year = date.getFullYear();
+                        const month = date.getMonth(); 
+                        const startYear = (month >= 6) ? year : year - 1;
+                        const academicYear = `${startYear}-${startYear + 1}`;
+                        matchTahun = academicYear === tahunVal;
+                    } else { matchTahun = false; }
+                }
+                const matchStatusSekolah = statusSekolahVal === '' || item.status_asal === statusSekolahVal;
+                return matchSekolah && matchTahun && matchStatusSekolah;
+            };
+
+            // Gabungkan data Disetujui dan Ditolak
+            const combinedData = [...allApproved, ...allRejected];
+            const dataToExport = combinedData.filter(filterFn);
+            
+            // Sort berdasarkan ID Mutasi (descending)
+            dataToExport.sort((a, b) => (b.id_mutasi > a.id_mutasi) ? 1 : -1);
+            
+            const title = "Laporan Riwayat Mutasi Siswa (Semua Status)";
+
+            // Fetch Address
+            let cabdinAddress = "Alamat Cabang Dinas belum diatur";
+            try {
+                const { data } = await _supabase.from('identitascabdin').select('alamat').limit(1).maybeSingle();
+                if (data && data.alamat) cabdinAddress = data.alamat.replace(/\n/g, ', ');
+            } catch (e) { console.error(e); }
+
+            // 2. Header PDF
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const centerX = pageWidth / 2;
+            let cursorY = 10;
+
+            const logoImg = document.querySelector('.logo-icon img');
+            if (logoImg && logoImg.complete) {
+                 const logoSize = 25;
+                 doc.addImage(logoImg, 'PNG', centerX - (logoSize / 2), cursorY, logoSize, logoSize);
+                 cursorY += logoSize + 5;
+            }
+            
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(14);
+            doc.text("SISTEM INFORMASI MANAJEMEN MUTASI SISWA", centerX, cursorY, { align: 'center' });
+            cursorY += 6;
+            
+            doc.setFontSize(11);
+            doc.text("Cabang Dinas Wilayah IV - Bangka Barat - Provinsi Kepulauan Bangka Belitung", centerX, cursorY, { align: 'center' });
+            cursorY += 6;
+            
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+            doc.text(cabdinAddress, centerX, cursorY, { align: 'center' });
+            cursorY += 8;
+            
+            doc.setLineWidth(0.5);
+            doc.line(15, cursorY, 195, cursorY);
+            cursorY += 10;
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text(title, centerX, cursorY, { align: 'center' });
+            cursorY += 10;
+
+            // 3. Preview Stats
+            const totalPengajuan = document.getElementById('totalPengajuan').textContent;
+            const totalDisetujui = document.getElementById('totalDisetujui').textContent;
+            const totalDitolak = document.getElementById('totalDitolak').textContent;
+
+            const stats = [
+                { label: "Total Pengajuan", value: totalPengajuan, color: [67, 97, 238] },
+                { label: "Disetujui", value: totalDisetujui, color: [40, 167, 69] },
+                { label: "Ditolak", value: totalDitolak, color: [247, 37, 133] }
+            ];
+
+            const cardWidth = 45;
+            const cardHeight = 18;
+            const gap = 10;
+            let startX = (pageWidth - (cardWidth * 3 + gap * 2)) / 2;
+            const cardY = cursorY;
+
+            stats.forEach((stat, index) => {
+                const x = startX + (cardWidth + gap) * index;
+                doc.setDrawColor(200, 200, 200);
+                doc.setFillColor(252, 252, 252);
+                doc.roundedRect(x, cardY, cardWidth, cardHeight, 2, 2, 'FD');
+                doc.setFillColor(stat.color[0], stat.color[1], stat.color[2]);
+                doc.rect(x, cardY, 2, cardHeight, 'F');
+                doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(0, 0, 0);
+                doc.text(stat.value.toString(), x + cardWidth/2 + 1, cardY + 7, { align: 'center' });
+                doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(100, 100, 100);
+                doc.text(stat.label, x + cardWidth/2 + 1, cardY + 13, { align: 'center' });
+            });
+
+            // 4. Tabel Data
+            const bodyData = dataToExport.map((item, index) => {
+                const status = item.status_mutasi || (allApproved.includes(item) ? 'Disetujui' : 'Ditolak');
+                const catatan = item.catatancabdin || '-';
+                
+                let academicYear = '-';
+                if (item.created_at) {
+                    const date = new Date(item.created_at);
+                    const year = date.getFullYear();
+                    const month = date.getMonth();
+                    const startYear = (month >= 6) ? year : year - 1;
+                    academicYear = `${startYear}-${startYear + 1}`;
+                }
+
+                return [
+                    index + 1,
+                    item.id_mutasi,
+                    item.sekolah_asal || '-',
+                    item.sekolah_tujuan || '-',
+                    academicYear,
+                    item.status_asal || '-',
+                    status,
+                    catatan
+                ];
+            });
+
+            doc.autoTable({
+                head: [['No', 'ID Mutasi', 'Sekolah Asal', 'Sekolah Tujuan', 'Thn Ajar', 'Status Sek', 'Status', 'Catatan']],
+                body: bodyData,
+                startY: cardY + cardHeight + 10,
+                theme: 'grid',
+                headStyles: { fillColor: [67, 97, 238] }
+            });
+
+            doc.save(`riwayat_mutasi_gabungan.pdf`);
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar();
+            initUserProfile();
+            fetchData();
+
+            // Modal Logic
+            const modal = document.getElementById('detailModal');
+            const closeBtns = [document.getElementById('closeDetailModal'), document.getElementById('closeModalBtn')];
+            
+            closeBtns.forEach(btn => btn.addEventListener('click', () => modal.classList.remove('active')));
+            modal.addEventListener('click', (e) => { if(e.target === modal) modal.classList.remove('active'); });
+
+            const tabBtns = modal.querySelectorAll('.tab-btn');
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    modal.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    modal.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById(btn.dataset.tab).classList.add('active');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

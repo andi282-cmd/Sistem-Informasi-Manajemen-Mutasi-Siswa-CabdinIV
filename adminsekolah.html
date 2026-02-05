@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Admin Sekolah | SISTEM INFORMASI MANAJEMEN MUTASI SISWA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #7209b7;
+            --accent: #f72585;
+            --success: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --border-radius: 10px;
+            --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* bag header*/
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.2rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            font-size: 2.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 50%;
+        }
+
+        .logo-text h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        .logo-text p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* konten di hero */
+        .dashboard {
+            padding: 30px 0 50px;
+            flex-grow: 1;
+        }
+
+        /* Hamburger Menu */
+        .hamburger-menu {
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100%;
+            background: var(--dark);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            z-index: 1002;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 1.5rem;            
+            background: #1a1a1a;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header h3 {
+            font-size: 1.2rem;
+            margin: 0;
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: var(--transition);
+        }
+
+        .close-sidebar:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 15px 0;
+            flex-grow: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 14px 24px;            
+            color: var(--light-gray);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            position: relative;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-menu li a:hover {
+            background-color: #FFD700; 
+            color: var(--dark);
+            border-left-color: #FFD700;
+            transform: translateX(5px);
+        }
+
+        .sidebar-menu li a i {
+            width: 30px;
+            font-size: 1.1rem;
+            color: #adb5bd;
+            transition: var(--transition);
+            margin-right: 10px;
+        }
+
+        .sidebar-menu li a:hover i {
+            color: var(--dark);
+        }
+
+        .sidebar-menu li.active > .sidebar-dropdown-toggle {
+            background-color: rgba(255, 215, 0, 0.1);
+            color: #FFD700;
+            border-left-color: #FFD700;
+        }
+
+        /* Sidebar Dropdown */
+        .sidebar-dropdown-toggle .dropdown-icon {
+            margin-left: auto;
+            transition: transform 0.3s ease;
+            font-size: 0.8rem;
+        }
+
+        .sidebar-menu li.active > .sidebar-dropdown-toggle .dropdown-icon {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-submenu {
+            list-style: none;
+            padding-left: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: #2c2c2c;
+        }
+
+        .sidebar-submenu li a {
+            padding-left: 74px; 
+            font-size: 0.9rem;
+            font-weight: 400;
+        }
+
+        .sidebar-submenu li.active-sub a {
+            background-color: #FFD700;
+            color: var(--dark);
+            transform: translateX(5px);
+        }
+        .sidebar-submenu li.active-sub a i {
+            color: var(--dark);
+        }
+
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Sidebar Footer */
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 20px 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-user-profile .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .sidebar-user-info {
+            flex-grow: 1;
+            line-height: 1.3;
+            overflow: hidden;
+        }
+
+        .sidebar-user-info .user-name {
+            font-weight: 600;
+            color: white;
+            display: block;
+            white-space: nowrap;
+        }
+
+        .sidebar-user-profile .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .logout-btn {
+            font-size: 1.3rem;
+            color: var(--light-gray);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .logout-btn:hover {
+            color: var(--accent);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: white;
+            padding: 25px 0;
+            margin-top: 40px;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .footer-logo i {
+            font-size: 1.8rem;
+            color: var(--success);
+        }
+
+        .copyright {
+            color: var(--light-gray);
+            font-size: 0.9rem;
+        }
+
+        .footer-text {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .footer-agency {
+            font-size: 0.85rem;
+            color: var(--light-gray);
+            margin-top: 5px;
+            line-height: 1.4;
+            font-weight: 300;
+        }
+
+        .footer-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 15px;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 12px;
+        }
+
+        .social-icon {
+            width: 38px;
+            height: 38px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .social-icon:hover {
+            background: var(--primary);
+            transform: translateY(-3px);
+            color: white;
+        }
+
+        .data-admin-section {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--box-shadow);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .section-header h3 {
+            font-size: 1.2rem;
+            color: var(--dark);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+
+        .btn-success {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-success:hover { background-color: #218838; }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1200px; 
+        }
+
+        .table th, .table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .table th {
+            font-weight: 600;
+            color: var(--gray);
+            font-size: 0.9rem;
+            background-color: #f8f9fa;
+            white-space: nowrap;
+        }
+
+        .table td {
+            font-size: 0.95rem;
+            color: var(--dark);
+            vertical-align: middle;
+        }
+
+        .btn-action {
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 5px;
+            transition: var(--transition);
+            color: var(--gray);
+        }
+
+        .btn-action.edit:hover { color: var(--primary); }
+        .btn-action.delete:hover { color: var(--accent); }
+        .btn-action.download:hover { color: var(--success); }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            -webkit-backdrop-filter: blur(5px);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            background: #000000; 
+            width: 100%;
+            max-width: 700px; 
+            border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            transform: translateY(20px) scale(0.95);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #FFD700;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid #594e0e74; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #18191a; 
+            color: #f1e395; 
+            border-radius: 15px 15px 0 0;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .close-modal-btn {
+            background: none;
+            border: none;
+            color: rgb(242, 237, 237);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            opacity: 0.7;
+        }
+
+        .close-modal-btn:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+            color: #f02929;
+        }
+
+        .modal-body {
+            padding: 25px;
+            overflow-y: auto;
+            color: var(--light-gray);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #fbf8f8; 
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #4a627a;
+            border-radius: 8px;
+            font-family: 'Poppins', sans-serif;
+            transition: var(--transition);
+            font-size: 0.95rem;
+            background-color: #000000;
+            color: rgb(242, 239, 239);
+        }
+
+        .modal-footer {
+            padding: 20px 25px;
+            border-top: 1px solid #FFD700; 
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            background: #212529;
+            border-radius: 0 0 15px 15px;
+        }
+
+        .modal-footer .btn-primary {
+            background-color: #FFD700;
+            color: var(--dark);
+            font-weight: 600;
+        }
+        .modal-footer .btn-primary:hover { background-color: #e0be00; }
+
+        .modal-footer .btn-secondary {
+            background-color: #4a627a;
+            color: white;
+        }
+        .modal-footer .btn-secondary:hover { background-color: #5a6268; }
+
+        .file-upload-wrapper {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            border: 3px dashed #4a627a;
+            border-radius: 50%; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--transition);
+            background: #34495e;
+            overflow: hidden;
+            margin: 0 auto; 
+        }
+
+        .file-upload-wrapper:hover {
+            border-color: #FFD700;
+            background: #4a627a;
+        }
+
+        .file-upload-input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 2;
+        }
+
+        .file-upload-preview {
+            text-align: center;
+            color: #0c1a23;
+            pointer-events: none;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+        }
+
+        .file-upload-preview i {
+            font-size: 2rem;
+            margin-bottom: 5px;
+            color: #FFD700;
+            opacity: 0.8;
+        }
+        
+        .file-upload-preview img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            z-index: 0;
+        }
+
+        .tooltip-container {
+            position: relative;
+            display: inline-block;
+            margin-left: 8px;
+            cursor: pointer;
+        }
+
+        .tooltip-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 50%;
+            font-size: 0.75rem;
+            font-weight: bold;
+            font-family: 'Times New Roman', serif;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .tooltip-text {
+            visibility: hidden;
+            width: 220px;
+            background-color: rgba(255, 255, 255, 0.95);
+            color: var(--dark);
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px;
+            position: absolute;
+            z-index: 9999;
+            top: 50%;
+            left: 145%;
+            transform: translateY(-50%);
+            opacity: 0;
+            transition: opacity 0.3s, left 0.3s;
+            font-size: 0.8rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
+            line-height: 1.4;
+            border: 1px solid var(--light-gray);
+        }
+
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: 100%;
+            margin-top: -6px;
+            border-width: 6px;
+            border-style: solid;
+            border-color: transparent rgba(255, 255, 255, 0.95) transparent transparent;
+        }
+
+        .tooltip-container:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+            left: 135%;
+        }
+
+        /* media */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .footer-content {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .footer-right {
+                align-items: center;
+            }
+            
+            .footer-logo {
+                flex-direction: column;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .logo-text h1 {
+                font-size: 1.1rem;
+            }
+
+            .logo-text p {
+                font-size: 0.8rem;
+            }
+
+            .footer-text h3 {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>Menu Utama</h3>
+            <button class="close-sidebar" id="closeSidebar">&times;</button>
+        </div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="dashboardcabdin.html">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="sidebar-dropdown-toggle">
+                    <i class="fas fa-cogs"></i>
+                    <span>Pengaturan Aplikasi</span>
+                    <i class="fas fa-chevron-down dropdown-icon"></i>
+                </a>
+                <ul class="sidebar-submenu">
+                    <li><a href="profilcabdin.html"><i class="fas fa-university"></i> Identitas Lembaga</a></li>
+                    <li><a href="admincabdin.html"><i class="fas fa-user-shield"></i> Admin Cabdin</a></li>
+                    <li><a href="adminsekolah.html"><i class="fas fa-user-cog"></i> Admin Sekolah</a></li>
+                    <li><a href="uploadtemplate.html"><i class="fas fa-file-upload"></i> Upload Template Dokumen Mutasi</a></li>
+                   
+                </ul>
+            </li>
+            <li>
+                <a href="datasekolah.html">
+                    <i class="fas fa-school"></i>
+                    <span>Data Sekolah</span>
+                </a>
+            </li>
+            <li>
+                <a href="formasicabdin.html">
+                    <i class="fas fa-child"></i>
+                    <span>Formasi Rombel</span>
+                </a>
+            </li>
+            <li>
+                <a href="mutasicabdin.html">
+                    <i class="fas fa-file-import"></i>
+                    <span>Pengajuan Mutasi</span>
+                </a>
+            </li>
+            <li>
+                <a href="riwayatmutasicabdin.html">
+                    <i class="fas fa-history"></i>
+                    <span>Riwayat Mutasi Siswa</span>
+                </a>
+            </li>
+            <li>
+                <a href="pengundurandiricabdin.html">
+                    <i class="fas fa-user-times"></i>
+                    <span>Pengunduran Diri Siswa</span>
+                </a>
+            </li>
+            <li>
+                <a href="backup.html">
+                    <i class="fas fa-database"></i>
+                    <span>Backup & Reset</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="sidebar-user-profile">
+                <div class="user-avatar" id="sidebarUserAvatar">
+                </div>
+                <div class="sidebar-user-info">
+                    <span class="user-name" id="sidebarUserName">Admin</span>
+                </div>
+                <a href="index.html" class="logout-btn" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div class="hamburger-menu" id="hamburgerMenu">
+                        <i class="fas fa-bars"></i>
+                    </div>
+                    <div class="logo">
+                        <div class="logo-icon">
+                            <img src="logo.png" alt="Logo" style="height:48px;width:48px;object-fit:contain;display:block;border-radius:50%;" />
+                        </div>
+                        <div class="logo-text">
+                            <h1>SISTEM INFORMASI MANAJEMEN MUTASI SISWA</h1>
+                            <p>Cabang Dinas Wilayah IV - Bangka Barat - Provinsi Kepulauan Bangka Belitung</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- bagian main konten -->
+    <main class="dashboard">
+        <div class="container">
+            <div class="data-admin-section">
+                <div class="section-header">
+                    <h3>Data Admin Sekolah</h3>
+                    <div class="action-buttons">
+                         <button class="btn btn-primary" id="addAdminBtn"><i class="fas fa-plus"></i> Tambah Admin</button>
+                         <button class="btn btn-success"><i class="fas fa-file-excel"></i> Export</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID Admin</th>
+                                <th>Nama Pegawai</th>
+                                <th>NIP</th>
+                                <th>No SK Tim</th>
+                                <th>Jabatan Tim</th>
+                                <th>Jabatan Dinas</th>
+                                <th>No WA</th>
+                                <th>Asal Sekolah</th>
+                                <th>NPSN</th>
+                                <th>Password</th>
+                                <th>Photo</th>
+                                <th>SK Tim</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Tambah Admin -->
+    <div class="modal-overlay" id="addAdminModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> Tambah Admin Sekolah</h3>
+                <button class="close-modal-btn" id="closeAddAdminModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addAdminForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="id_admin">ID Admin</label>
+                            <input type="text" id="id_admin" class="form-control" placeholder="Auto Generate" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="nama_pegawai">Nama Pegawai</label>
+                            <input type="text" id="nama_pegawai" class="form-control" placeholder="Nama Lengkap">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="nip">NIP</label>
+                            <input type="text" id="nip" class="form-control" placeholder="Nomor Induk Pegawai">
+                        </div>
+                        <div class="form-group">
+                            <label for="no_wa">Nomor Whatsapp</label>
+                            <input type="text" id="no_wa" class="form-control" placeholder="08xxxxxxxxxx">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="asal_sekolah">Asal Sekolah</label>
+                        <input type="text" id="asal_sekolah" class="form-control" placeholder="Nama Sekolah Asal">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="no_sk_tim">Nomor SK TIM Mutasi</label>
+                            <input type="text" id="no_sk_tim" class="form-control" placeholder="Nomor SK">
+                        </div>
+                        <div class="form-group">
+                            <label for="jabatan_tim">Jabatan Dalam TIM</label>
+                            <input type="text" id="jabatan_tim" class="form-control" placeholder="Contoh: Ketua">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="jabatan_dinas">Jabatan Dinas</label>
+                        <input type="text" id="jabatan_dinas" class="form-control" placeholder="Contoh: Kepala Sekolah">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="username" style="display: flex; align-items: center;">
+                                NPSN
+                                <div class="tooltip-container">
+                                    <div class="tooltip-icon">i</div>
+                                    <span class="tooltip-text">Isi NPSN dengan benar dan tepat agak tidak memicu konflik data pada Operator Sekolah<br><a href="https://dapo.kemendikdasmen.go.id/pencarian" target="_blank" style="color: var(--primary); text-decoration: underline; display: block; margin-top: 5px;">Cari Di Web</a></span>
+                                </div>
+                            </label>
+                            <input type="text" id="username" class="form-control" placeholder="Masukkan NPSN Sekolah">
+                        </div>
+                        <div class="form-group">
+                            <label for="password">Password</label>
+                            <div style="position: relative;">
+                                <input type="password" id="password" class="form-control" placeholder="Password" style="padding-right: 40px;">
+                                <i class="fas fa-eye" id="togglePassword" style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #aaa;"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="photo" style="text-align: center; width: 100%;">Foto Profil</label>
+                            <div class="file-upload-wrapper">
+                                <input type="file" id="photo" class="file-upload-input" accept="image/*">
+                                <div class="file-upload-preview" id="photoPreview">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <span style="font-size: 0.8rem;">Upload Foto</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="sk_tim">Upload SK Tim (PDF)</label>
+                            <input type="file" id="sk_tim" class="form-control" accept="application/pdf" style="background: #1a1a1a; color: white;">
+                            <small style="color: #aaa;">Format PDF, Maks 2MB</small>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelAddAdmin"><i class="fas fa-times"></i> Batal</button>
+                <button type="button" class="btn btn-primary" id="saveAdminBtn"><i class="fas fa-save"></i> Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Edit Admin -->
+    <div class="modal-overlay" id="editAdminModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-edit"></i> Edit Admin Sekolah</h3>
+                <button class="close-modal-btn" id="closeEditAdminModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editAdminForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="edit_id_admin">ID Admin</label>
+                            <input type="text" id="edit_id_admin" class="form-control" readonly style="background-color: #1a1a1a; color: #888; cursor: not-allowed;">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit_nama_pegawai">Nama Pegawai</label>
+                            <input type="text" id="edit_nama_pegawai" class="form-control" placeholder="Nama Lengkap">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="edit_nip">NIP</label>
+                            <input type="text" id="edit_nip" class="form-control" placeholder="Nomor Induk Pegawai">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit_no_wa">Nomor Whatsapp</label>
+                            <input type="text" id="edit_no_wa" class="form-control" placeholder="08xxxxxxxxxx">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_asal_sekolah">Asal Sekolah</label>
+                        <input type="text" id="edit_asal_sekolah" class="form-control" placeholder="Nama Sekolah Asal">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="edit_no_sk_tim">Nomor SK TIM Mutasi</label>
+                            <input type="text" id="edit_no_sk_tim" class="form-control" placeholder="Nomor SK">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit_jabatan_tim">Jabatan Dalam TIM</label>
+                            <input type="text" id="edit_jabatan_tim" class="form-control" placeholder="Contoh: Ketua">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_jabatan_dinas">Jabatan Dinas</label>
+                        <input type="text" id="edit_jabatan_dinas" class="form-control" placeholder="Contoh: Kepala Sekolah">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="edit_username" style="display: flex; align-items: center;">
+                                NPSN
+                                <div class="tooltip-container">
+                                    <div class="tooltip-icon">i</div>
+                                    <span class="tooltip-text">Isi NPSN dengan benar dan tepat agak tidak memicu konflik data pada Operator Sekolah<br><a href="https://dapo.kemendikdasmen.go.id/pencarian" target="_blank" style="color: var(--primary); text-decoration: underline; display: block; margin-top: 5px;">Cari Di Web</a></span>
+                                </div>
+                            </label>
+                            <input type="text" id="edit_username" class="form-control" placeholder="Masukkan NPSN Sekolah">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit_password">Password</label>
+                            <div style="position: relative;">
+                                <input type="password" id="edit_password" class="form-control" placeholder="Password" style="padding-right: 40px;">
+                                <i class="fas fa-eye" id="toggleEditPassword" style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #aaa;"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="edit_photo" style="text-align: center; width: 100%;">Foto Profil</label>
+                            <div class="file-upload-wrapper">
+                                <input type="file" id="edit_photo" class="file-upload-input" accept="image/*">
+                                <div class="file-upload-preview" id="editPhotoPreview">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <span style="font-size: 0.8rem;">Ganti Foto</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit_sk_tim">Update SK Tim (PDF)</label>
+                            <input type="file" id="edit_sk_tim" class="form-control" accept="application/pdf" style="background: #1a1a1a; color: white;">
+                            <small style="color: #aaa;">Biarkan kosong jika tidak ingin mengubah SK</small>
+                            <div id="currentSkLink" style="margin-top: 5px; font-size: 0.85rem;"></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelEditAdmin"><i class="fas fa-times"></i> Batal</button>
+                <button type="button" class="btn btn-primary" id="updateAdminBtn"><i class="fas fa-save"></i> Update</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Delete Admin -->
+    <div class="modal-overlay" id="deleteAdminModal">
+        <div class="modal-card" style="max-width: 500px; border-color: #f72585;">
+            <div class="modal-header" style="background: #2d0a15; color: #f72585; border-bottom-color: #f72585;">
+                <h3><i class="fas fa-exclamation-triangle"></i> Konfirmasi Hapus</h3>
+                <button class="close-modal-btn" id="closeDeleteAdminModal">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 30px;">
+                <i class="fas fa-trash-alt" style="font-size: 4rem; color: #f72585; margin-bottom: 20px;"></i>
+                <p id="deleteConfirmationText" style="font-size: 1.1rem; color: #fff; margin-bottom: 10px;">Apakah anda ingin menghapus akses Admin ini?</p>
+                <p style="font-size: 0.9rem; color: #aaa;">Data yang dihapus tidak dapat dikembalikan.</p>
+            </div>
+            <div class="modal-footer" style="justify-content: center; border-top-color: #f72585;">
+                <button type="button" class="btn btn-secondary" id="cancelDeleteAdmin">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirmDeleteAdminBtn" style="background-color: #f72585; color: white;">Konfirmasi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <i class="fas fa-graduation-cap"></i>
+                    <div class="footer-text">
+                        <h3>Sistem Informasi Manajemen Mutasi Siswa</h3>
+                        <p class="footer-agency">Cabang Dinas Wilayah IV Bangka Barat<br>Provinsi Kepulauan Bangka Belitung</p>
+                    </div>
+                </div>
+                <div class="footer-right">
+                    <div class="social-links">
+                        <a href="#" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-icon" title="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-icon" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                    <div class="copyright">
+                        <p>&copy;Kenji Studio Develover.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const supabaseUrl = 'https://kbycumhmrnfrsillkqbz.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtieWN1bWhtcm5mcnNpbGxrcWJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1ODQxNjIsImV4cCI6MjA4NTE2MDE2Mn0.-gbbN9cpdfsTTUyQ2Q2znF9KXj-KjOzCqlnSEc-wEYE';
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        function initSidebar() {
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+            const sidebar = document.getElementById('sidebar');
+            const closeSidebarBtn = document.getElementById('closeSidebar');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const dropdownToggles = document.querySelectorAll('.sidebar-dropdown-toggle');
+
+            function openSidebar() {
+                sidebar.classList.add('active');
+                sidebarOverlay.classList.add('active');
+            }
+
+            function closeSidebar() {
+                sidebar.classList.remove('active');
+                sidebarOverlay.classList.remove('active');
+            }
+
+            hamburgerMenu.addEventListener('click', openSidebar);
+            closeSidebarBtn.addEventListener('click', closeSidebar);
+            sidebarOverlay.addEventListener('click', closeSidebar);
+
+            dropdownToggles.forEach(toggle => {
+                toggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const parentLi = this.parentElement;
+                    const submenu = this.nextElementSibling;
+                    
+                    parentLi.classList.toggle('active');
+                    
+                    if (submenu.style.maxHeight) {
+                        submenu.style.maxHeight = null;
+                    } else {
+                        submenu.style.maxHeight = submenu.scrollHeight + "px";
+                    }
+                });
+            });
+
+            const activeDropdown = document.querySelector('.sidebar-menu li.active > .sidebar-submenu');
+            if (activeDropdown) {
+                activeDropdown.style.maxHeight = activeDropdown.scrollHeight + "px";
+            }
+        }
+
+        function initModal() {
+            const addAdminBtn = document.getElementById('addAdminBtn');
+            const modal = document.getElementById('addAdminModal');
+            const closeModalBtn = document.getElementById('closeAddAdminModal');
+            const cancelBtn = document.getElementById('cancelAddAdmin');
+            
+            const idAdminInput = document.getElementById('id_admin');
+            const namaInput = document.getElementById('nama_pegawai');
+            const nipInput = document.getElementById('nip');
+            const noWaInput = document.getElementById('no_wa');
+            const asalSekolahInput = document.getElementById('asal_sekolah');
+            const noSkInput = document.getElementById('no_sk_tim');
+            const jabTimInput = document.getElementById('jabatan_tim');
+            const jabDinasInput = document.getElementById('jabatan_dinas');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const photoInput = document.getElementById('photo');
+            const photoPreview = document.getElementById('photoPreview');
+            const skInput = document.getElementById('sk_tim');
+            const togglePasswordBtn = document.getElementById('togglePassword');
+
+            async function openModal() {
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+                
+                // Generate Auto ID
+                try {
+                    idAdminInput.value = "Sedang memuat...";
+                    const { count, error } = await _supabase
+                        .from('adminsekolah')
+                        .select('*', { count: 'exact', head: true });
+                    
+                    const nextSequence = (count || 0) + 1;
+                    const randomFourDigits = Math.floor(1000 + Math.random() * 9000);
+                    const sequenceStr = nextSequence.toString().padStart(3, '0');
+                    
+                    idAdminInput.value = `IDS-${randomFourDigits}-${sequenceStr}`;
+                } catch (err) {
+                    console.error('Gagal generate ID:', err);
+                    idAdminInput.value = `IDS-${Math.floor(1000 + Math.random() * 9000)}-001`;
+                }
+            }
+
+            function closeModal() {
+                modal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+
+            addAdminBtn.addEventListener('click', openModal);
+            closeModalBtn.addEventListener('click', closeModal);
+            cancelBtn.addEventListener('click', closeModal);
+
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) closeModal();
+            });
+
+            // Photo preview
+            photoInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        photoPreview.innerHTML = '';
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        photoPreview.appendChild(img);
+                    }
+                    reader.readAsDataURL(file);
+                } else {
+                    photoPreview.innerHTML = `<i class="fas fa-cloud-upload-alt"></i><span style="font-size: 0.8rem;">Upload Foto</span>`;
+                }
+            });
+
+            togglePasswordBtn.addEventListener('click', function() {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                this.classList.toggle('fa-eye');
+                this.classList.toggle('fa-eye-slash');
+            });
+
+            const saveAdminBtn = document.getElementById('saveAdminBtn');
+            
+            saveAdminBtn.addEventListener('click', async function() {
+                if (!idAdminInput.value || !namaInput.value || !nipInput.value || !passwordInput.value) {
+                    alert('Mohon lengkapi data wajib (ID, Nama, NIP, Password)');
+                    return;
+                }
+
+                this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+                this.disabled = true;
+
+                try {
+                    let photoUrl = null;
+                    let skUrl = null;
+
+                    // Upload Photo
+                    if (photoInput.files.length > 0) {
+                        const file = photoInput.files[0];
+                        const fileExt = file.name.split('.').pop();
+                        const fileName = `admin-sekolah-photos/${idAdminInput.value}-${Date.now()}.${fileExt}`;
+
+                        const { error: uploadError } = await _supabase.storage
+                            .from('aset')
+                            .upload(fileName, file);
+
+                        if (uploadError) throw uploadError;
+
+                        const { data: urlData } = _supabase.storage
+                            .from('aset')
+                            .getPublicUrl(fileName);
+                        
+                        photoUrl = urlData.publicUrl;
+                    }
+
+                    if (skInput.files.length > 0) {
+                        const file = skInput.files[0];
+                        const fileExt = file.name.split('.').pop();
+                        const fileName = `admin-sekolah-sk/${idAdminInput.value}-${Date.now()}.${fileExt}`;
+
+                        const { error: uploadError } = await _supabase.storage
+                            .from('aset')
+                            .upload(fileName, file);
+
+                        if (uploadError) throw uploadError;
+
+                        const { data: urlData } = _supabase.storage
+                            .from('aset')
+                            .getPublicUrl(fileName);
+                        
+                        skUrl = urlData.publicUrl;
+                    }
+
+                    const { error: insertError } = await _supabase
+                        .from('adminsekolah')
+                        .insert([{
+                            id_admin: idAdminInput.value,
+                            nama_pegawai: namaInput.value,
+                            nip: nipInput.value,
+                            nomor_sk: noSkInput.value,
+                            jabatan_tim: jabTimInput.value,
+                            jabatan_dinas: jabDinasInput.value,
+                            nomor_whatsapp: noWaInput.value,                            
+                            nama_sekolah: asalSekolahInput.value,
+                            username: usernameInput.value,
+                            password: passwordInput.value,
+                            photo: photoUrl,
+                            file_sk: skUrl
+                        }]);
+
+                    if (insertError) throw insertError;
+
+                    alert('Data admin sekolah berhasil disimpan!');
+                    closeModal();
+                    location.reload();
+
+                } catch (err) {
+                    console.error('Error:', err);
+                    alert('Gagal menyimpan data: ' + err.message);
+                } finally {
+                    this.innerHTML = '<i class="fas fa-save"></i> Simpan';
+                    this.disabled = false;
+                }
+            });
+        }
+
+        function initEditModal() {
+            const modal = document.getElementById('editAdminModal');
+            const closeBtn = document.getElementById('closeEditAdminModal');
+            const cancelBtn = document.getElementById('cancelEditAdmin');
+            const updateBtn = document.getElementById('updateAdminBtn');
+            
+            const idInput = document.getElementById('edit_id_admin');
+            const namaInput = document.getElementById('edit_nama_pegawai');
+            const nipInput = document.getElementById('edit_nip');
+            const noWaInput = document.getElementById('edit_no_wa');
+            const asalSekolahInput = document.getElementById('edit_asal_sekolah');
+            const noSkInput = document.getElementById('edit_no_sk_tim');
+            const jabTimInput = document.getElementById('edit_jabatan_tim');
+            const jabDinasInput = document.getElementById('edit_jabatan_dinas');
+            const usernameInput = document.getElementById('edit_username');
+            const passwordInput = document.getElementById('edit_password');
+            const photoInput = document.getElementById('edit_photo');
+            const photoPreview = document.getElementById('editPhotoPreview');
+            const skInput = document.getElementById('edit_sk_tim');
+            const currentSkLink = document.getElementById('currentSkLink');
+            const togglePassBtn = document.getElementById('toggleEditPassword');
+
+            let currentPhotoUrl = null;
+            let currentSkUrl = null;
+
+            function closeModal() {
+                modal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+
+            closeBtn.addEventListener('click', closeModal);
+            cancelBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+
+            togglePassBtn.addEventListener('click', function() {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                this.classList.toggle('fa-eye');
+                this.classList.toggle('fa-eye-slash');
+            });
+
+            photoInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        photoPreview.innerHTML = '';
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        photoPreview.appendChild(img);
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            updateBtn.addEventListener('click', async function() {
+                if (!namaInput.value || !nipInput.value || !passwordInput.value) {
+                    alert('Mohon lengkapi data wajib (Nama, NIP, Password)');
+                    return;
+                }
+
+                this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengupdate...';
+                this.disabled = true;
+
+                try {
+                    let newPhotoUrl = currentPhotoUrl;
+                    let newSkUrl = currentSkUrl;
+
+                    if (photoInput.files.length > 0) {
+                        const file = photoInput.files[0];
+                        const fileExt = file.name.split('.').pop();
+                        const fileName = `admin-sekolah-photos/${idInput.value}-${Date.now()}.${fileExt}`;
+                        const { error: uploadError } = await _supabase.storage.from('aset').upload(fileName, file);
+                        if (uploadError) throw uploadError;
+                        const { data: urlData } = _supabase.storage.from('aset').getPublicUrl(fileName);
+                        newPhotoUrl = urlData.publicUrl;
+                    }
+
+                    if (skInput.files.length > 0) {
+                        const file = skInput.files[0];
+                        const fileExt = file.name.split('.').pop();
+                        const fileName = `admin-sekolah-sk/${idInput.value}-${Date.now()}.${fileExt}`;
+                        const { error: uploadError } = await _supabase.storage.from('aset').upload(fileName, file);
+                        if (uploadError) throw uploadError;
+                        const { data: urlData } = _supabase.storage.from('aset').getPublicUrl(fileName);
+                        newSkUrl = urlData.publicUrl;
+                    }
+
+                    const { error: updateError } = await _supabase
+                        .from('adminsekolah')
+                        .update({
+                            nama_pegawai: namaInput.value,
+                            nip: nipInput.value,
+                            nomor_whatsapp: noWaInput.value,
+                            nama_sekolah: asalSekolahInput.value,
+                            nomor_sk: noSkInput.value,
+                            jabatan_tim: jabTimInput.value,
+                            jabatan_dinas: jabDinasInput.value,
+                            username: usernameInput.value,
+                            password: passwordInput.value,
+                            photo: newPhotoUrl,
+                            file_sk: newSkUrl
+                        })
+                        .eq('id_admin', idInput.value);
+
+                    if (updateError) throw updateError;
+
+                    alert('Data admin sekolah berhasil diupdate!');
+                    closeModal();
+                    loadAdminData();
+
+                } catch (err) {
+                    console.error('Error:', err);
+                    alert('Gagal mengupdate data: ' + err.message);
+                } finally {
+                    this.innerHTML = '<i class="fas fa-save"></i> Update';
+                    this.disabled = false;
+                }
+            });
+
+            window.openEditAdminModal = async function(id) {
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+                updateBtn.innerHTML = '<i class="fas fa-save"></i> Update';
+                updateBtn.disabled = false;
+                photoInput.value = '';
+                skInput.value = '';
+
+                try {
+                    const { data, error } = await _supabase.from('adminsekolah').select('*').eq('id_admin', id).single();
+                    if (error) throw error;
+
+                    if (data) {
+                        idInput.value = data.id_admin;
+                        namaInput.value = data.nama_pegawai;
+                        nipInput.value = data.nip;
+                        noWaInput.value = data.nomor_whatsapp || '';
+                        asalSekolahInput.value = data.nama_sekolah || '';
+                        noSkInput.value = data.nomor_sk || '';
+                        jabTimInput.value = data.jabatan_tim || '';
+                        jabDinasInput.value = data.jabatan_dinas || '';
+                        usernameInput.value = data.username;
+                        passwordInput.value = data.password;
+                        currentPhotoUrl = data.photo;
+                        currentSkUrl = data.file_sk;
+
+                        if (data.photo) {
+                            photoPreview.innerHTML = '';
+                            const img = document.createElement('img');
+                            img.src = data.photo;
+                            photoPreview.appendChild(img);
+                        } else {
+                            photoPreview.innerHTML = `<i class="fas fa-cloud-upload-alt"></i><span style="font-size: 0.8rem;">Ganti Foto</span>`;
+                        }
+
+                        if (data.file_sk) {
+                            currentSkLink.innerHTML = `<a href="${data.file_sk}" target="_blank" style="color: #4cc9f0;">Lihat SK Saat Ini</a>`;
+                        } else {
+                            currentSkLink.innerHTML = '<span style="color: #888;">Belum ada SK diupload</span>';
+                        }
+                    }
+                } catch (err) {
+                    console.error("Error fetching admin details:", err);
+                    alert("Gagal memuat data admin.");
+                    closeModal();
+                }
+            };
+        }
+
+        function initDeleteModal() {
+            const modal = document.getElementById('deleteAdminModal');
+            const closeBtn = document.getElementById('closeDeleteAdminModal');
+            const cancelBtn = document.getElementById('cancelDeleteAdmin');
+            const confirmBtn = document.getElementById('confirmDeleteAdminBtn');
+            const confirmationText = document.getElementById('deleteConfirmationText');
+            
+            let deleteId = null;
+            let deleteName = null;
+            let deletePhotoUrl = null;
+            let deleteSkUrl = null;
+
+            function closeModal() {
+                modal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+
+            closeBtn.addEventListener('click', closeModal);
+            cancelBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+
+            confirmBtn.addEventListener('click', async function() {
+                if (!deleteId) return;
+
+                this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menghapus...';
+                this.disabled = true;
+
+                try {
+                    if (deletePhotoUrl) {
+                        const urlParts = deletePhotoUrl.split('/aset/');
+                        if (urlParts.length > 1) {
+                            await _supabase.storage.from('aset').remove([urlParts[1]]);
+                        }
+                    }
+                    if (deleteSkUrl) {
+                        const urlParts = deleteSkUrl.split('/aset/');
+                        if (urlParts.length > 1) {
+                            await _supabase.storage.from('aset').remove([urlParts[1]]);
+                        }
+                    }
+
+                    const { error: deleteError } = await _supabase
+                        .from('adminsekolah')
+                        .delete()
+                        .eq('id_admin', deleteId);
+
+                    if (deleteError) throw deleteError;
+
+                    alert(`Akses Admin ${deleteName} berhasil dihapus.`);
+                    closeModal();
+                    loadAdminData();
+
+                } catch (err) {
+                    console.error('Error deleting admin:', err);
+                    alert('Gagal menghapus admin: ' + err.message);
+                } finally {
+                    this.innerHTML = 'Konfirmasi';
+                    this.disabled = false;
+                }
+            });
+
+            window.openDeleteAdminModal = function(id, name, photo, sk) {
+                deleteId = id;
+                deleteName = name;
+                deletePhotoUrl = photo;
+                deleteSkUrl = sk;
+                
+                confirmationText.textContent = `Apakah anda ingin menghapus akses Admin ${name} dari aplikasi ini..?`;
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            };
+        }
+
+        async function loadAdminData() {
+            const tableBody = document.getElementById('adminTableBody');
+            tableBody.innerHTML = '<tr><td colspan="13" style="text-align:center;">Memuat data...</td></tr>';
+
+            try {
+                const { data, error } = await _supabase
+                    .from('adminsekolah')
+                    .select('*')
+                    .order('id_admin', { ascending: true });
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="13" style="text-align:center;">Belum ada data admin sekolah.</td></tr>';
+                    return;
+                }
+
+                tableBody.innerHTML = '';
+                data.forEach((admin) => {
+                    const photoSrc = admin.photo ? admin.photo : 'https://via.placeholder.com/40?text=No+Img';
+                    const skLink = admin.file_sk ? `<a href="${admin.file_sk}" target="_blank" class="btn-action download" title="Download SK"><i class="fas fa-file-pdf"></i></a>` : '-';
+                    
+                    const row = `
+                        <tr>
+                            <td>${admin.id_admin}</td>
+                            <td>${admin.nama_pegawai}</td>
+                            <td>${admin.nip}</td>
+                            <td>${admin.nomor_sk || '-'}</td>
+                            <td>${admin.jabatan_tim || '-'}</td>
+                            <td>${admin.jabatan_dinas || '-'}</td>
+                            <td>${admin.nomor_whatsapp || '-'}</td>                            
+                            <td>${admin.nama_sekolah || '-'}</td>
+                            <td>${admin.username}</td>
+                            <td><span title="Password disembunyikan">********</span></td>
+                            <td><img src="${photoSrc}" alt="Foto" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;"></td>
+                            <td style="text-align: center;">${skLink}</td>
+                            <td>
+                                <button class="btn-action edit" title="Edit" data-id="${admin.id_admin}"><i class="fas fa-edit"></i></button>
+                                <button class="btn-action delete" title="Hapus" data-id="${admin.id_admin}" data-name="${admin.nama_pegawai}" data-photo="${admin.photo || ''}" data-sk="${admin.file_sk || ''}"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    tableBody.innerHTML += row;
+                });
+
+            } catch (err) {
+                console.error('Gagal memuat data:', err);
+                tableBody.innerHTML = `<tr><td colspan="13" style="text-align:center; color: var(--accent);">Gagal memuat data: ${err.message}</td></tr>`;
+            }
+        }
+
+        function initUserProfile() {
+            const adminNama = sessionStorage.getItem('adminNama');
+            const adminPhoto = sessionStorage.getItem('adminPhoto');
+            const adminInitial = sessionStorage.getItem('adminInitial');
+
+            if (!adminNama) {
+                alert('Sesi Anda telah berakhir atau Anda belum login. Silakan login kembali.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const avatarEl = document.getElementById('sidebarUserAvatar');
+            const nameEl = document.getElementById('sidebarUserName');
+
+            nameEl.textContent = adminNama;
+
+            if (adminPhoto && adminPhoto !== 'null' && adminPhoto !== '') {
+                avatarEl.innerHTML = `<img src="${adminPhoto}" alt="Foto ${adminNama}">`;
+            } else {
+                avatarEl.innerHTML = `<span>${adminInitial}</span>`;
+            }
+
+            const logoutBtn = document.querySelector('.logout-btn');
+            logoutBtn.addEventListener('click', function() {
+                sessionStorage.clear();
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar();
+            initModal();
+            initEditModal();
+            initDeleteModal();
+            loadAdminData();
+            initUserProfile();
+
+            const tableBody = document.getElementById('adminTableBody');
+            tableBody.addEventListener('click', function(e) {
+                const editBtn = e.target.closest('.btn-action.edit');
+                if (editBtn) {
+                    const id = editBtn.getAttribute('data-id');
+                    if (window.openEditAdminModal) {
+                        window.openEditAdminModal(id);
+                    }
+                }
+
+                const deleteBtn = e.target.closest('.btn-action.delete');
+                if (deleteBtn) {
+                    const id = deleteBtn.getAttribute('data-id');
+                    const name = deleteBtn.getAttribute('data-name');
+                    const photo = deleteBtn.getAttribute('data-photo');
+                    const sk = deleteBtn.getAttribute('data-sk');
+                    if (window.openDeleteAdminModal) {
+                        window.openDeleteAdminModal(id, name, photo, sk);
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
